@@ -173,7 +173,8 @@ export function equity(ep: Episode, s: SimState): number {
 
 /** Gain or loss on the open futures position since it was entered, in $. For display. */
 export function futuresPnl(ep: Episode, s: SimState): number {
-  return cents(s.futures.contracts * (ep.days[s.day].index - s.futures.entry) * MULTIPLIER);
+  const { contracts, entry } = s.futures;
+  return cents(cents(contracts * ep.days[s.day].index * MULTIPLIER) - cents(contracts * entry * MULTIPLIER));
 }
 
 // ---------------------------------------------------------------------------
@@ -254,8 +255,11 @@ function sellOption(ep: Episode, s: SimState, id: number): Result {
 /** Move one trading day forward: settle futures, pay out expiring options, check the account. */
 function nextDay(ep: Episode, s: SimState): SimState {
   const day = s.day + 1;
-  const move = ep.days[day].index - ep.days[s.day].index;
-  let cash = cents(s.cash + s.futures.contracts * move * MULTIPLIER);
+  // Today's gain or loss is the change in the position's value, with each
+  // day's value rounded to cents first. That way the daily amounts add up
+  // exactly to the gain or loss shown on the position.
+  const worth = (d: number) => cents(s.futures.contracts * ep.days[d].index * MULTIPLIER);
+  let cash = cents(s.cash + worth(day) - worth(s.day));
 
   const open: OptionPosition[] = [];
   for (const option of s.options) {

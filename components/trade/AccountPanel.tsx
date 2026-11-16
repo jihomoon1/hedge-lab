@@ -1,0 +1,172 @@
+"use client";
+// The account at a glance: what it is worth, what is held, and the buttons
+// that move time forward.
+
+import { useState } from "react";
+import { copy, fill } from "@/lib/copy";
+import type { Episode } from "@/lib/episodes";
+import { decimal, pct, usd } from "@/lib/format";
+import {
+  MULTIPLIER,
+  START_CASH,
+  equity,
+  freeCash,
+  futuresPnl,
+  margin,
+  positionValue,
+  volAt,
+  type Action,
+  type Refusal,
+  type SimState,
+} from "@/lib/sim";
+import { useMode } from "../ModeToggle";
+import { BUTTON, BUTTON_SOLID, contractCount } from "./TradeTicket";
+
+type Props = {
+  episode: Episode;
+  state: SimState;
+  onAction: (action: Action) => Refusal | undefined;
+  onStartOver: () => void;
+};
+
+const toneClass = (n: number) => (n > 0 ? "text-gain" : n < 0 ? "text-loss" : "text-ink");
+
+export default function AccountPanel({ episode, state, onAction, onStartOver }: Props) {
+  const mode = useMode();
+  const text = copy.trade[mode];
+  const [confirming, setConfirming] = useState(false);
+
+  const value = equity(episode, state);
+  const change = Math.round((value - START_CASH) * 100) / 100;
+  const deposit = margin(episode, state);
+  const index = episode.days[state.day].index;
+  const vol = volAt(episode, state.day);
+
+  const stats: { label: string; value: string; loss?: boolean }[] = [
+    { label: text.cash, value: usd(state.cash) },
+    { label: text.deposit, value: usd(deposit) },
+    { label: text.freeCash, value: usd(freeCash(episode, state)), loss: freeCash(episode, state) < 0 },
+  ];
+  if (mode === "desk") {
+    const notional = Math.abs(state.futures.contracts) * index * MULTIPLIER;
+    stats.push(
+      { label: copy.trade.stats.leverage, value: `${decimal(value > 0 ? notional / value : 0, 2)}×` },
+      { label: copy.trade.stats.vol, value: vol === null ? "n/a" : pct(vol) },
+      { label: copy.trade.stats.rate, value: pct(episode.days[state.day].rate, 2) },
+    );
+  }
+
+  const { contracts, entry } = state.futures;
+  const pnl = futuresPnl(episode, state);
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <p className="text-sm font-medium text-muted">{text.accountValue}</p>
+        <p className="num mt-1 text-4xl font-semibold">{usd(value)}</p>
+        <p className={`num mt-1 text-sm ${toneClass(change)}`}>
+          {fill(text.sinceStart, { amount: usd(change) })}
+        </p>
+      </div>
+
+      <div className="flex flex-wrap gap-3">
+        <button type="button" className={BUTTON_SOLID} onClick={() => onAction({ kind: "advance", days: 1 })}>
+          {text.nextDay}
+        </button>
+        <button type="button" className={BUTTON_SOLID} onClick={() => onAction({ kind: "advance", days: 5 })}>
+          {text.nextWeek}
+        </button>
+      </div>
+
+      <dl className={`divide-y divide-rule border-y border-rule text-sm ${mode === "desk" ? "font-mono" : ""}`}>
+        {stats.map((stat) => (
+          <div key={stat.label} className="flex items-baseline justify-between gap-4 py-2">
+            <dt className="text-muted">{stat.label}</dt>
+            <dd className={`num ${stat.loss ? "text-loss" : "text-ink"}`}>{stat.value}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <section>
+        <h3 className="font-serif text-xl">{text.positionsTitle}</h3>
+        {contracts === 0 && state.options.length === 0 ? (
+          <p className="mt-2 text-sm text-muted">{text.nothingHeld}</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-rule border-y border-rule text-sm">
+            {contracts !== 0 && (
+              <li className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 py-2.5">
+                <span>
+                  {fill(contracts > 0 ? text.long : text.short, {
+                    n: Math.abs(contracts).toLocaleString("en-US"),
+                    count: contractCount(Math.abs(contracts)),
+                    entry: decimal(entry, 2),
+                  })}
+                </span>
+                <span className={`num ${toneClass(pnl)}`}>{fill(text.futuresPnl, { amount: usd(pnl) })}</span>
+              </li>
+            )}
+            {state.options.map((option) => (
+              <li key={option.id} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-2.5">
+                <span>
+                  <span className="font-medium">
+                    {fill(option.type === "call" ? text.optionCall : text.optionPut, {
+                      n: option.contracts.toLocaleString("en-US"),
+                      strike: String(option.strike),
+                    })}
+                  </span>
+                  <span className="num block text-muted">
+                    {fill(text.optionDetail, {
+                      paid: usd(option.paid),
+                      value: usd(positionValue(episode, state.day, option)),
+                      days: String(option.expiryDay - state.day),
+                    })}
+                  </span>
+                </span>
+                <button
+                  type="button"
+                  className={BUTTON}
+                  aria-label={`${text.sellBack}: ${fill(option.type === "call" ? text.optionCall : text.optionPut, {
+                    n: contractCount(option.contracts),
+                    strike: String(option.strike),
+                  })}`}
+                  onClick={() => onAction({ kind: "sellOption", id: option.id })}
+                >
+                  {text.sellBack}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <div className="text-sm">
+        {confirming ? (
+          <div className="flex flex-wrap items-center gap-3">
+            <span className="text-muted">{text.giveUpConfirm}</span>
+            <button
+              type="button"
+              className={BUTTON}
+              onClick={() => {
+                setConfirming(false);
+                onStartOver();
+              }}
+            >
+              {text.giveUpYes}
+            </button>
+            <button type="button" className={BUTTON} onClick={() => setConfirming(false)}>
+              {text.giveUpNo}
+            </button>
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="min-h-11 text-muted underline decoration-1 underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crude"
+            onClick={() => setConfirming(true)}
+          >
+            {text.giveUp}
+          </button>
+        )}
+      </div>
+    </div>
+  );
+}

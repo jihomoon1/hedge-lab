@@ -299,6 +299,15 @@ describe("replay and score", () => {
     expect(played.trades.map((t) => t.day)).toEqual([30, 35, 40, 41]);
   });
 
+  it("daily settlements add up exactly to the gain shown on the position", () => {
+    const ep = getEpisode("corn-2012");
+    let s = run(ep, [futures(3)]);
+    for (let i = 0; i < 20; i++) {
+      s = run(ep, [week], s);
+      expect(Math.round((s.cash - START_CASH) * 100) / 100).toBe(futuresPnl(ep, s));
+    }
+  });
+
   it("stops at the first refused action", () => {
     const ep = episode([100, 100]);
     const result = replay(ep, [futures(5), futures(50), day]);

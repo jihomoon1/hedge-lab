@@ -25,6 +25,12 @@ Ten chapters on one page, each ending on one takeaway:
 8. Is insurance cheap right now? Implied vs realized vol, ranked over 3 years
 9. The hedge desk: build your own structure, stress it on 2008, 2014, 2020 and 2022, and share it as a link
 
+## Trading simulator
+
+At [`/trade`](https://the-hedge-lab.vercel.app/trade) a visitor gets $100,000 of pretend money and trades through one of four real episodes without knowing which one it is: oil in 2008 or 2020, or corn in 2008 or 2012. Dates are hidden and prices are rescaled to start at 100. They can buy or sell futures and buy calls and puts, move time forward a day or a week at a time, and see at the end what the market was, how they did against buying and holding, and what the simulator leaves out.
+
+The rules are in [`lib/sim.ts`](lib/sim.ts) and the price data is a saved file, [`data/episodes.json`](data/episodes.json), fetched once from Yahoo Finance and FRED by [`scripts/fetch-episodes.ts`](scripts/fetch-episodes.ts). The design is in [`docs/superpowers/specs`](docs/superpowers/specs/2026-11-16-trade-simulator-design.md).
+
 ## Data sources
 
 All data is end-of-day. A scheduled job fetches it once each weekday evening and saves one file; the site reads only that file, so a feed outage never breaks the page.
@@ -81,4 +87,3 @@ npm run build   # production build
 Next.js (App Router) and TypeScript, Tailwind CSS, Recharts, Framer Motion, Vitest, and Vercel (hosting, a daily cron job and Blob storage for the data file). The full build spec is in [`SPEC.md`](SPEC.md).
 
 Built by [Jiho Moon](https://www.linkedin.com/in/jihomoonn).
-

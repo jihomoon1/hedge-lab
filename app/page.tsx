@@ -12,6 +12,7 @@ import ThreeWay from "@/components/chapters/ThreeWay";
 import { HedgeProvider } from "@/components/HedgeState";
 import Footer, { type FooterDates } from "@/components/Footer";
 import ModeToggle from "@/components/ModeToggle";
+import LessonLink from "@/components/trade/LessonLink";
 import Sandbox from "@/components/chapters/Sandbox";
 import VolGauge from "@/components/chapters/VolGauge";
 import {
@@ -66,6 +67,7 @@ export default async function Home() {
         )}
         {vol && <VolGauge data={vol} />}
         {sandbox && <Sandbox data={sandbox} />}
+        <LessonLink />
       </main>
       <Footer dates={dates} />
     </>
