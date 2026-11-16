@@ -1,5 +1,5 @@
-// The one long page: the Hero, then each chapter in order. All market data is
-// loaded once here and handed down to the chapters.
+// The lesson: the Hero, then each chapter, shown one at a time. All market
+// data is loaded once here and handed down to the chapters.
 
 import Collar from "@/components/chapters/Collar";
 import Curve from "@/components/chapters/Curve";
@@ -11,6 +11,7 @@ import Swap from "@/components/chapters/Swap";
 import ThreeWay from "@/components/chapters/ThreeWay";
 import { HedgeProvider } from "@/components/HedgeState";
 import Footer, { type FooterDates } from "@/components/Footer";
+import LessonSteps, { type LessonStep } from "@/components/LessonSteps";
 import LessonLink from "@/components/trade/LessonLink";
 import Sandbox from "@/components/chapters/Sandbox";
 import VolGauge from "@/components/chapters/VolGauge";
@@ -47,25 +48,28 @@ export default async function Home() {
         }
       : null;
 
+  // One step per screen, in reading order. A chapter whose data failed to
+  // load is left out.
+  const steps: LessonStep[] = [{ id: "start", node: <Hero data={hero} /> }];
+  if (hero) steps.push({ id: "dana", node: <MeetDana today={hero.settle} asOf={hero.asOf} /> });
+  if (history) steps.push({ id: "history", node: <History data={history} /> });
+  if (curve) steps.push({ id: "curve", node: <Curve data={curve} /> });
+  if (hero && curve) steps.push({ id: "swap", node: <Swap curve={curve} today={hero.settle} /> });
+  if (options) {
+    steps.push({ id: "put", node: <Put /> }, { id: "collar", node: <Collar /> }, { id: "three-way", node: <ThreeWay /> });
+  }
+  if (vol) steps.push({ id: "vol-gauge", node: <VolGauge data={vol} /> });
+  if (sandbox) steps.push({ id: "sandbox", node: <Sandbox data={sandbox} /> });
+
+  const lesson = <LessonSteps steps={steps} end={<LessonLink />} />;
+
   return (
     <>
       <main className="bg-paper text-ink">
-        <Hero data={hero} />
-        {hero && <MeetDana today={hero.settle} asOf={hero.asOf} />}
-        {history && <History data={history} />}
-        {curve && <Curve data={curve} />}
-        {hero && curve && <Swap curve={curve} today={hero.settle} />}
-        {/* Chapters 5 to 7 share one hedge: each starts from the one before. */}
-        {options && (
-          <HedgeProvider data={options}>
-            <Put />
-            <Collar />
-            <ThreeWay />
-          </HedgeProvider>
-        )}
-        {vol && <VolGauge data={vol} />}
-        {sandbox && <Sandbox data={sandbox} />}
-        <LessonLink />
+        {/* Chapters 5 to 7 share one hedge: each starts from the one before.
+            The provider sits outside the steps so the hedge survives moving
+            between chapters. */}
+        {options ? <HedgeProvider data={options}>{lesson}</HedgeProvider> : lesson}
       </main>
       <Footer dates={dates} />
     </>

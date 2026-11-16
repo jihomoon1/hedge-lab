@@ -155,6 +155,25 @@ export const copy = {
     simulator: "Simulator",
   },
 
+  /** Moving through the lesson one chapter at a time. */
+  lesson: {
+    label: "Chapters",
+    back: "Back",
+    next: "Next",
+    start: "Start",
+    chapter: "Chapter {n}",
+    locked: "Chapter {n}, not reached yet",
+    position: "Chapter {n} of {total}",
+  },
+
+  /** The simulator's instruction screens. */
+  guide: {
+    step: "Step {n} of {total}",
+    back: "Back",
+    next: "Continue",
+    done: "Start trading",
+  },
+
   toggle: {
     label: "Vocabulary",
     plain: "Plain English",
@@ -949,6 +968,14 @@ export const copy = {
       optionPut: "{n} put at {strike}",
       optionDetail: "Paid {paid}, worth {value} today, {days} trading days left",
       sellBack: "Sell back",
+      /** The instruction screens a first-time visitor reads before trading. */
+      guide: {
+        setupTitle: "How it works",
+        timeTitle: "Moving time forward",
+        timeBody:
+          "Nothing happens until you move time forward. Press Next day or Next week to see what the price does next. The game ends after about a year of prices, or sooner if your account runs out of money.",
+        reopen: "How it works",
+      },
       refused: {
         notPlaying: "This game is over.",
         badQuantity: "Enter a whole number of contracts, from 1 to 1,000.",
@@ -999,6 +1026,12 @@ export const copy = {
       optionPut: "{n} × {strike} put",
       optionDetail: "Paid {paid} · mark {value} · {days}d",
       sellBack: "Close",
+      guide: {
+        setupTitle: "Setup",
+        timeTitle: "Advancing the tape",
+        timeBody: "Step the tape with +1 day or +5 days. The run ends at the last bar, or when equity reaches zero.",
+        reopen: "Rules",
+      },
       refused: {
         notPlaying: "The run is over.",
         badQuantity: "Size must be a whole number, 1 to 1,000.",

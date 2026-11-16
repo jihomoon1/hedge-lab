@@ -69,3 +69,34 @@ export function setActions(game: Game, actions: Action[]) {
 export function startNewGame(previous?: EpisodeId) {
   save({ id: randomEpisode(previous), actions: [] });
 }
+
+// Whether this browser has been through the instruction screens ----------------
+
+const GUIDE_KEY = "hedge-lab-trade-guide";
+let guideSeen: boolean | undefined;
+
+function readGuide(): boolean {
+  if (guideSeen === undefined) {
+    try {
+      guideSeen = window.localStorage.getItem(GUIDE_KEY) === "1";
+    } catch {
+      guideSeen = false; // See load().
+    }
+  }
+  return guideSeen;
+}
+
+/** True once the instructions have been read here. Null while the page is still being prepared on the server. */
+export function useGuideSeen(): boolean | null {
+  return useSyncExternalStore<boolean | null>(subscribe, readGuide, () => null);
+}
+
+export function markGuideSeen() {
+  guideSeen = true;
+  try {
+    window.localStorage.setItem(GUIDE_KEY, "1");
+  } catch {
+    // See load().
+  }
+  listeners.forEach((listener) => listener());
+}

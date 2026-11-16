@@ -4,7 +4,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense } from "react";
+import { Suspense, useState } from "react";
 import { copy, fill } from "@/lib/copy";
 import { CONTEXT_DAYS, EPISODE_IDS, getEpisode } from "@/lib/episodes";
 import { decimal, dollars } from "@/lib/format";
@@ -13,10 +13,14 @@ import { GAME_PARAM, decodeGame } from "@/lib/simShare";
 import ChartFrame from "../charts/ChartFrame";
 import { useMode } from "../ModeToggle";
 import AccountPanel from "./AccountPanel";
+import Guide from "./Guide";
 import PriceChart from "./PriceChart";
 import Reveal from "./Reveal";
-import { setActions, startNewGame, useGame, type Game as SavedGame } from "./store";
+import { markGuideSeen, setActions, startNewGame, useGame, useGuideSeen, type Game as SavedGame } from "./store";
 import TradeTicket, { BUTTON_SOLID } from "./TradeTicket";
+
+const LINK =
+  "underline decoration-1 underline-offset-4 hover:decoration-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crude";
 
 function Shell({ children, intro }: { children?: React.ReactNode; intro: boolean }) {
   const mode = useMode();
@@ -43,7 +47,7 @@ function Shell({ children, intro }: { children?: React.ReactNode; intro: boolean
   );
 }
 
-function Playing({ game }: { game: SavedGame }) {
+function Playing({ game, onGuide }: { game: SavedGame; onGuide: () => void }) {
   const mode = useMode();
   const text = copy.trade[mode];
   const episode = getEpisode(game.id);
@@ -85,9 +89,14 @@ function Playing({ game }: { game: SavedGame }) {
     // left, the account beside them.
     <div className="lg:grid lg:grid-cols-[3fr_2fr] lg:gap-x-12">
       <div className="lg:col-start-1 lg:row-start-1">
-        <p className="mb-2 text-sm font-medium tracking-wide text-muted uppercase">
-          {fill(copy.trade.episodeLabel, { letter })}
-        </p>
+        <div className="mb-2 flex items-baseline justify-between gap-4">
+          <p className="text-sm font-medium tracking-wide text-muted uppercase">
+            {fill(copy.trade.episodeLabel, { letter })}
+          </p>
+          <button type="button" className={`text-sm text-muted hover:text-ink ${LINK}`} onClick={onGuide}>
+            {text.guide.reopen}
+          </button>
+        </div>
         <ChartFrame title={title} footnote={text.chartFootnote} height="h-64 sm:h-96">
           <PriceChart episode={episode} day={state.day} trades={state.trades} />
         </ChartFrame>
@@ -130,6 +139,8 @@ function Game() {
   // A shared result arrives as "?g=..." in the page address.
   const shared = useSearchParams().get(GAME_PARAM);
   const game = useGame();
+  const seen = useGuideSeen();
+  const [reading, setReading] = useState(false);
   if (shared !== null) {
     return (
       <Shell intro={false}>
@@ -137,8 +148,27 @@ function Game() {
       </Shell>
     );
   }
-  const fresh = game !== null && game.actions.length === 0;
-  return <Shell intro={game === null || fresh}>{game && <Playing game={game} />}</Shell>;
+  if (game === null || seen === null) return <Shell intro />;
+  const fresh = game.actions.length === 0;
+  // First visit: the instructions come before the trading screen. They can be
+  // reopened later without losing the game.
+  if (reading || (!seen && fresh)) {
+    return (
+      <Shell intro={false}>
+        <Guide
+          onDone={() => {
+            markGuideSeen();
+            setReading(false);
+          }}
+        />
+      </Shell>
+    );
+  }
+  return (
+    <Shell intro={fresh}>
+      <Playing game={game} onGuide={() => setReading(true)} />
+    </Shell>
+  );
 }
 
 export default function TradeGame() {

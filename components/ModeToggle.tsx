@@ -26,7 +26,7 @@ export function useMode(): Mode {
 
 /** The chapter currently at the top of the screen, and how far down it starts. */
 function chapterInView(): { section: Element; top: number } | null {
-  for (const section of document.querySelectorAll("main > section")) {
+  for (const section of document.querySelectorAll("main section")) {
     const { top, bottom } = section.getBoundingClientRect();
     if (bottom > 1) return { section, top };
   }
