@@ -148,6 +148,13 @@ export type TermKey = keyof typeof terms;
 // ---------------------------------------------------------------------------
 
 export const copy = {
+  /** The bar across the top of every page. */
+  nav: {
+    label: "Site",
+    lesson: "Lesson",
+    simulator: "Simulator",
+  },
+
   toggle: {
     label: "Vocabulary",
     plain: "Plain English",
@@ -1061,7 +1068,6 @@ export const copy = {
       playOwn: "Play your own",
       badLink: "This link doesn't work. It may have been cut off when it was copied.",
       startNew: "Start a new game",
-      back: "Back to the hedging lesson",
       /** What drove each market. Checked against the price data; wording approved by Jiho before publishing. */
       story: {
         "oil-2008":

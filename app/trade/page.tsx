@@ -2,7 +2,6 @@
 // file only sets the titles.
 
 import type { Metadata } from "next";
-import ModeToggle from "@/components/ModeToggle";
 import TradeGame from "@/components/trade/TradeGame";
 import { copy } from "@/lib/copy";
 
@@ -17,10 +16,5 @@ export const metadata: Metadata = {
 };
 
 export default function TradePage() {
-  return (
-    <>
-      <ModeToggle />
-      <TradeGame />
-    </>
-  );
+  return <TradeGame />;
 }

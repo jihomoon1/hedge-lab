@@ -1,5 +1,5 @@
 "use client";
-// The Plain English ↔ Desk Speak switch, pinned top-right, plus the useMode()
+// The Plain English ↔ Desk Speak switch (shown in the top bar), plus the useMode()
 // hook every component uses to ask "which vocabulary are we in?".
 
 import { useSyncExternalStore } from "react";
@@ -66,7 +66,7 @@ export default function ModeToggle() {
     <div
       role="radiogroup"
       aria-label={copy.toggle.label}
-      className="fixed top-3 right-3 z-50 flex rounded-full border border-rule bg-paper p-1 text-xs font-medium shadow-sm"
+      className="flex rounded-full border border-rule bg-paper p-1 text-xs font-medium"
     >
       {options.map((option) => {
         const selected = mode === option;

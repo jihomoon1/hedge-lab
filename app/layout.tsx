@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Fraunces, Inter, JetBrains_Mono } from "next/font/google";
+import SiteNav from "@/components/SiteNav";
 import { copy, MODE_STORAGE_KEY } from "@/lib/copy";
 import "./globals.css";
 
@@ -49,6 +50,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="min-h-full font-sans">
         <script dangerouslySetInnerHTML={{ __html: restoreMode }} />
+        <SiteNav />
         {children}
       </body>
     </html>

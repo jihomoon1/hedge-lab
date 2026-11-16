@@ -18,21 +18,13 @@ import Reveal from "./Reveal";
 import { setActions, startNewGame, useGame, type Game as SavedGame } from "./store";
 import TradeTicket, { BUTTON_SOLID } from "./TradeTicket";
 
-const LINK =
-  "underline decoration-1 underline-offset-4 hover:decoration-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crude";
-
 function Shell({ children, intro }: { children?: React.ReactNode; intro: boolean }) {
   const mode = useMode();
   const text = copy.trade[mode];
   return (
     <main className="min-h-svh bg-paper text-ink">
-      <div className="mx-auto max-w-7xl px-4 pt-16 pb-24 sm:px-8">
-        <p className="text-sm">
-          <Link href="/" className={LINK}>
-            {copy.trade.reveal.back}
-          </Link>
-        </p>
-        <header className="mt-8 max-w-3xl">
+      <div className="mx-auto max-w-7xl px-4 pt-24 pb-24 sm:px-8">
+        <header className="max-w-3xl">
           <p className="text-sm font-medium tracking-wide text-muted uppercase">{text.kicker}</p>
           <h1
             className={`mt-2 font-serif leading-tight text-balance ${

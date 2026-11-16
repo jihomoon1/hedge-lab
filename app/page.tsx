@@ -11,7 +11,6 @@ import Swap from "@/components/chapters/Swap";
 import ThreeWay from "@/components/chapters/ThreeWay";
 import { HedgeProvider } from "@/components/HedgeState";
 import Footer, { type FooterDates } from "@/components/Footer";
-import ModeToggle from "@/components/ModeToggle";
 import LessonLink from "@/components/trade/LessonLink";
 import Sandbox from "@/components/chapters/Sandbox";
 import VolGauge from "@/components/chapters/VolGauge";
@@ -51,7 +50,6 @@ export default async function Home() {
   return (
     <>
       <main className="bg-paper text-ink">
-        <ModeToggle />
         <Hero data={hero} />
         {hero && <MeetDana today={hero.settle} asOf={hero.asOf} />}
         {history && <History data={history} />}
