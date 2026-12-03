@@ -12,7 +12,7 @@ import { START_CASH, apply, replay, type Action, type Refusal } from "@/lib/sim"
 import { GAME_PARAM, decodeGame } from "@/lib/simShare";
 import ChartFrame from "../charts/ChartFrame";
 import { useMode } from "../ModeToggle";
-import AccountPanel from "./AccountPanel";
+import Holdings, { AccountValue, TimeControls } from "./AccountPanel";
 import Guide from "./Guide";
 import PriceChart from "./PriceChart";
 import Reveal from "./Reveal";
@@ -22,13 +22,16 @@ import TradeTicket, { BUTTON_SOLID } from "./TradeTicket";
 const LINK =
   "underline decoration-1 underline-offset-4 hover:decoration-2 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crude";
 
-function Shell({ children, intro }: { children?: React.ReactNode; intro: boolean }) {
+function Shell({ children, intro, compact }: { children?: React.ReactNode; intro: boolean; compact?: boolean }) {
   const mode = useMode();
   const text = copy.trade[mode];
   return (
     <main className="min-h-svh bg-paper text-ink">
-      <div className="mx-auto max-w-7xl px-4 pt-24 pb-24 sm:px-8">
-        <header className="max-w-3xl">
+      {/* The bottom padding leaves room for the time buttons fixed there on phones. */}
+      <div className="mx-auto max-w-7xl px-4 pt-24 pb-36 sm:px-8 lg:pb-24">
+        {/* WHY sr-only while trading: the big heading has done its job by then,
+            and hiding it keeps the chart and both steps on one screen. */}
+        <header className={compact ? "sr-only" : "max-w-3xl"}>
           <p className="text-sm font-medium tracking-wide text-muted uppercase">{text.kicker}</p>
           <h1
             className={`mt-2 font-serif leading-tight text-balance ${
@@ -41,7 +44,7 @@ function Shell({ children, intro }: { children?: React.ReactNode; intro: boolean
             <p className="mt-4 text-lg leading-relaxed">{fill(text.intro, { cash: dollars(START_CASH) })}</p>
           )}
         </header>
-        <div className="mt-10">{children}</div>
+        <div className={compact ? "" : "mt-10"}>{children}</div>
       </div>
     </main>
   );
@@ -85,33 +88,32 @@ function Playing({ game, onGuide }: { game: SavedGame; onGuide: () => void }) {
         });
 
   return (
-    // Phone order: chart, account, ticket. Desktop: chart and ticket on the
-    // left, the account beside them.
+    // Phone order: chart, account, step 1 (trade), holdings, with step 2
+    // (time) fixed to the bottom of the screen. Desktop: chart and holdings on
+    // the left; account, step 1 and step 2 in one column on the right.
     <div className="lg:grid lg:grid-cols-[3fr_2fr] lg:gap-x-12">
       <div className="lg:col-start-1 lg:row-start-1">
         <div className="mb-2 flex items-baseline justify-between gap-4">
           <p className="text-sm font-medium tracking-wide text-muted uppercase">
+            <span className="hidden sm:inline">{text.kicker} · </span>
             {fill(copy.trade.episodeLabel, { letter })}
           </p>
-          <button type="button" className={`text-sm text-muted hover:text-ink ${LINK}`} onClick={onGuide}>
+          <button type="button" className={`shrink-0 text-sm text-muted hover:text-ink ${LINK}`} onClick={onGuide}>
             {text.guide.reopen}
           </button>
         </div>
-        <ChartFrame title={title} footnote={text.chartFootnote} height="h-64 sm:h-96">
+        <ChartFrame title={title} footnote={text.chartFootnote} height="h-64 sm:h-80">
           <PriceChart episode={episode} day={state.day} trades={state.trades} />
         </ChartFrame>
       </div>
-      <div className="mt-8 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
-        <AccountPanel
-          episode={episode}
-          state={state}
-          onAction={act}
-          onStartOver={() => startNewGame(game.id)}
-        />
-      </div>
-      <div className="mt-10 lg:col-start-1 lg:row-start-2">
+      <div className="mt-8 space-y-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
+        <AccountValue episode={episode} state={state} />
         {/* key: a new game starts with a clean ticket */}
         <TradeTicket key={game.id} episode={episode} state={state} onAction={act} />
+        <TimeControls onAction={act} />
+      </div>
+      <div className="mt-10 lg:col-start-1 lg:row-start-2">
+        <Holdings episode={episode} state={state} onAction={act} onStartOver={() => startNewGame(game.id)} />
       </div>
     </div>
   );
@@ -156,6 +158,7 @@ function Game() {
     return (
       <Shell intro={false}>
         <Guide
+          episode={getEpisode(game.id)}
           onDone={() => {
             markGuideSeen();
             setReading(false);
@@ -165,7 +168,7 @@ function Game() {
     );
   }
   return (
-    <Shell intro={fresh}>
+    <Shell intro={false} compact={replay(getEpisode(game.id), game.actions).state.status === "playing"}>
       <Playing game={game} onGuide={() => setReading(true)} />
     </Shell>
   );

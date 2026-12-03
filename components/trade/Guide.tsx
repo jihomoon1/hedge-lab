@@ -5,20 +5,57 @@
 import { useEffect, useRef, useState } from "react";
 import { copy, fill } from "@/lib/copy";
 import { dollars } from "@/lib/format";
-import { MARGIN_RATE, MULTIPLIER, START_CASH } from "@/lib/sim";
+import type { Episode } from "@/lib/episodes";
+import { MARGIN_RATE, MULTIPLIER, START_CASH, newGame } from "@/lib/sim";
+import ChartFrame from "../charts/ChartFrame";
 import { useMode } from "../ModeToggle";
-import { BUTTON, BUTTON_SOLID } from "./TradeTicket";
+import { TimeControlsPreview } from "./AccountPanel";
+import PriceChart from "./PriceChart";
+import { BUTTON, BUTTON_SOLID, FuturesControls, OptionsForm } from "./TradeTicket";
 
-export default function Guide({ onDone }: { onDone: () => void }) {
+/** A switched-off copy of a control from the trading screen, shown beside the step that explains it. */
+function Preview({ children }: { children: React.ReactNode }) {
+  const text = copy.trade[useMode()];
+  return (
+    <figure className="mt-6">
+      <figcaption className="text-sm font-medium text-muted">{text.guide.preview}</figcaption>
+      {/* WHY inert: it is a picture of the control, so it must not take clicks or keyboard focus. */}
+      <div inert className="mt-2 rounded-lg border border-dashed border-rule p-4 opacity-70 select-none">
+        {children}
+      </div>
+    </figure>
+  );
+}
+
+const nothing = () => undefined;
+
+export default function Guide({ episode, onDone }: { episode: Episode; onDone: () => void }) {
   const mode = useMode();
   const text = copy.trade[mode];
   // Every game starts with the price at 100, so that is the deposit quoted here.
   const deposit = dollars(100 * MULTIPLIER * MARGIN_RATE);
+  const state = newGame();
   const steps = [
-    { title: text.guide.setupTitle, body: fill(text.intro, { cash: dollars(START_CASH) }) },
-    { title: text.futuresTitle, body: fill(text.futuresBody, { perPoint: dollars(MULTIPLIER), deposit }) },
-    { title: text.optionsTitle, body: text.optionsBody },
-    { title: text.guide.timeTitle, body: text.guide.timeBody },
+    {
+      title: text.guide.setupTitle,
+      body: fill(text.intro, { cash: dollars(START_CASH) }),
+      preview: (
+        <ChartFrame title={text.chartTitleStart} footnote={text.chartFootnote} height="h-48 sm:h-56">
+          <PriceChart episode={episode} day={state.day} trades={[]} />
+        </ChartFrame>
+      ),
+    },
+    {
+      title: text.futuresTitle,
+      body: fill(text.futuresBody, { perPoint: dollars(MULTIPLIER), deposit }),
+      preview: <FuturesControls episode={episode} state={state} onAction={nothing} />,
+    },
+    {
+      title: text.optionsTitle,
+      body: text.optionsBody,
+      preview: <OptionsForm episode={episode} state={state} onAction={nothing} bare />,
+    },
+    { title: text.guide.timeTitle, body: text.guide.timeBody, preview: <TimeControlsPreview /> },
   ];
   const [at, setAt] = useState(0);
   const last = at === steps.length - 1;
@@ -44,6 +81,7 @@ export default function Guide({ onDone }: { onDone: () => void }) {
         {steps[at].title}
       </h2>
       <p className="mt-4 text-lg leading-relaxed">{steps[at].body}</p>
+      <Preview>{steps[at].preview}</Preview>
       <div className="mt-8 flex flex-wrap gap-3">
         {at > 0 && (
           <button type="button" className={BUTTON} onClick={() => go(at - 1)}>

@@ -151,6 +151,7 @@ export const copy = {
   /** The bar across the top of every page. */
   nav: {
     label: "Site",
+    home: "Hedge Lab home",
     lesson: "Lesson",
     simulator: "Simulator",
   },
@@ -159,11 +160,19 @@ export const copy = {
   lesson: {
     label: "Chapters",
     back: "Back",
-    next: "Next",
+    next: "Next: {name}",
     start: "Start",
-    chapter: "Chapter {n}",
+    chapter: "Chapter {n}: {name}",
     locked: "Chapter {n}, not reached yet",
     position: "Chapter {n} of {total}",
+  },
+
+  /** The home page: what the site is and its two parts. */
+  landing: {
+    intro: "Learn how commodity hedging works by following one oil producer, then test yourself by trading a real market.",
+    learn: { kicker: "Learn", title: "The hedging lesson", cta: "Start the lesson" },
+    practice: { kicker: "Practice", title: "The trading simulator" },
+    modeHint: "Every page can be read in Plain English or Desk Speak. The switch is at the top right.",
   },
 
   /** The simulator's instruction screens. */
@@ -975,7 +984,12 @@ export const copy = {
         timeBody:
           "Nothing happens until you move time forward. Press Next day or Next week to see what the price does next. The game ends after about a year of prices, or sooner if your account runs out of money.",
         reopen: "How it works",
+        preview: "What you'll see on the trading screen:",
       },
+      tradeStep: "1. Place a trade (optional)",
+      timeStep: "2. Move time forward",
+      timeHint: "Prices only change when you move time forward.",
+      placed: "Done. Your trade is listed under What you hold.",
       refused: {
         notPlaying: "This game is over.",
         badQuantity: "Enter a whole number of contracts, from 1 to 1,000.",
@@ -1031,7 +1045,12 @@ export const copy = {
         timeTitle: "Advancing the tape",
         timeBody: "Step the tape with +1 day or +5 days. The run ends at the last bar, or when equity reaches zero.",
         reopen: "Rules",
+        preview: "On the trading screen:",
       },
+      tradeStep: "1. Trade (optional)",
+      timeStep: "2. Advance the tape",
+      timeHint: "Prices update on advance.",
+      placed: "Filled. See Positions.",
       refused: {
         notPlaying: "The run is over.",
         badQuantity: "Size must be a whole number, 1 to 1,000.",

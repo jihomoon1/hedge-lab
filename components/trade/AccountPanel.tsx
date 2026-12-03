@@ -1,6 +1,6 @@
 "use client";
-// The account at a glance: what it is worth, what is held, and the buttons
-// that move time forward.
+// The account in three pieces the trading screen arranges: what it is worth,
+// the buttons that move time forward, and what is held.
 
 import { useState } from "react";
 import { copy, fill } from "@/lib/copy";
@@ -22,22 +22,70 @@ import {
 import { useMode } from "../ModeToggle";
 import { BUTTON, BUTTON_SOLID, contractCount } from "./TradeTicket";
 
-type Props = {
-  episode: Episode;
-  state: SimState;
-  onAction: (action: Action) => Refusal | undefined;
-  onStartOver: () => void;
-};
+type Base = { episode: Episode; state: SimState };
+type OnAction = (action: Action) => Refusal | undefined;
 
 const toneClass = (n: number) => (n > 0 ? "text-gain" : n < 0 ? "text-loss" : "text-ink");
 
-export default function AccountPanel({ episode, state, onAction, onStartOver }: Props) {
+/** The headline number: what the account is worth, and the change since the start. */
+export function AccountValue({ episode, state }: Base) {
+  const text = copy.trade[useMode()];
+  const value = equity(episode, state);
+  const change = Math.round((value - START_CASH) * 100) / 100;
+  return (
+    <div>
+      <p className="text-sm font-medium text-muted">{text.accountValue}</p>
+      <p className="num mt-1 text-4xl font-semibold">{usd(value)}</p>
+      <p className={`num mt-1 text-sm ${toneClass(change)}`}>{fill(text.sinceStart, { amount: usd(change) })}</p>
+    </div>
+  );
+}
+
+/** Step 2 of the trading screen. The only solid buttons on it: this is what moves the game on. */
+export function TimeControls({ onAction }: { onAction: OnAction }) {
+  const text = copy.trade[useMode()];
+  return (
+    // WHY pinned to the bottom of the screen (fixed on phones, sticky on wide
+    // screens): this is pressed most often, so it must never scroll out of
+    // view, however long the trade form above it gets.
+    <section
+      aria-labelledby="time-step-title"
+      className="fixed inset-x-0 bottom-0 z-40 border-t border-rule bg-paper/95 px-4 py-3 backdrop-blur lg:sticky lg:z-10 lg:px-0 lg:py-4"
+    >
+      <h3 id="time-step-title" className="text-sm font-medium lg:font-serif lg:text-xl lg:font-normal">
+        {text.timeStep}
+      </h3>
+      <div className="mt-2 flex gap-3 lg:mt-3">
+        <button type="button" className={`${BUTTON_SOLID} flex-1 lg:flex-none`} onClick={() => onAction({ kind: "advance", days: 1 })}>
+          {text.nextDay}
+        </button>
+        <button type="button" className={`${BUTTON_SOLID} flex-1 lg:flex-none`} onClick={() => onAction({ kind: "advance", days: 5 })}>
+          {text.nextWeek}
+        </button>
+      </div>
+      <p className="mt-2 hidden text-sm text-muted xl:block">{text.timeHint}</p>
+    </section>
+  );
+}
+
+/** The two time buttons on their own, for the instructions. */
+export function TimeControlsPreview() {
+  const text = copy.trade[useMode()];
+  return (
+    <div className="flex gap-3">
+      <span className={BUTTON_SOLID}>{text.nextDay}</span>
+      <span className={BUTTON_SOLID}>{text.nextWeek}</span>
+    </div>
+  );
+}
+
+/** What is held, the cash behind it, and the way to start over. */
+export default function Holdings({ episode, state, onAction, onStartOver }: Base & { onAction: OnAction; onStartOver: () => void }) {
   const mode = useMode();
   const text = copy.trade[mode];
   const [confirming, setConfirming] = useState(false);
 
   const value = equity(episode, state);
-  const change = Math.round((value - START_CASH) * 100) / 100;
   const deposit = margin(episode, state);
   const index = episode.days[state.day].index;
   const vol = volAt(episode, state.day);
@@ -61,32 +109,6 @@ export default function AccountPanel({ episode, state, onAction, onStartOver }: 
 
   return (
     <div className="space-y-6">
-      <div>
-        <p className="text-sm font-medium text-muted">{text.accountValue}</p>
-        <p className="num mt-1 text-4xl font-semibold">{usd(value)}</p>
-        <p className={`num mt-1 text-sm ${toneClass(change)}`}>
-          {fill(text.sinceStart, { amount: usd(change) })}
-        </p>
-      </div>
-
-      <div className="flex flex-wrap gap-3">
-        <button type="button" className={BUTTON_SOLID} onClick={() => onAction({ kind: "advance", days: 1 })}>
-          {text.nextDay}
-        </button>
-        <button type="button" className={BUTTON_SOLID} onClick={() => onAction({ kind: "advance", days: 5 })}>
-          {text.nextWeek}
-        </button>
-      </div>
-
-      <dl className={`divide-y divide-rule border-y border-rule text-sm ${mode === "desk" ? "font-mono" : ""}`}>
-        {stats.map((stat) => (
-          <div key={stat.label} className="flex items-baseline justify-between gap-4 py-2">
-            <dt className="text-muted">{stat.label}</dt>
-            <dd className={`num ${stat.loss ? "text-loss" : "text-ink"}`}>{stat.value}</dd>
-          </div>
-        ))}
-      </dl>
-
       <section>
         <h3 className="font-serif text-xl">{text.positionsTitle}</h3>
         {contracts === 0 && state.options.length === 0 ? (
@@ -138,6 +160,16 @@ export default function AccountPanel({ episode, state, onAction, onStartOver }: 
           </ul>
         )}
       </section>
+
+
+      <dl className={`divide-y divide-rule border-y border-rule text-sm ${mode === "desk" ? "font-mono" : ""}`}>
+        {stats.map((stat) => (
+          <div key={stat.label} className="flex items-baseline justify-between gap-4 py-2">
+            <dt className="text-muted">{stat.label}</dt>
+            <dd className={`num ${stat.loss ? "text-loss" : "text-ink"}`}>{stat.value}</dd>
+          </div>
+        ))}
+      </dl>
 
       <div className="text-sm">
         {confirming ? (
