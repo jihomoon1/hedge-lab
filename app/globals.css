@@ -108,3 +108,55 @@ body {
   outline: 2px solid var(--crude);
   outline-offset: 2px;
 }
+
+/* The oil and corn drawings (components/Scenery.tsx). Each part swings back
+   and forth: "alternate" plays the motion forwards, then backwards, forever. */
+.scn-beam {
+  animation: scn-beam 2s ease-in-out infinite alternate;
+}
+.scn-rod {
+  animation: scn-rod 2s ease-in-out infinite alternate;
+}
+.scn-pitman {
+  animation: scn-pitman 2s ease-in-out infinite alternate;
+}
+.scn-crank {
+  animation: scn-crank 4s linear infinite;
+}
+.scn-sway {
+  animation: scn-sway 3s ease-in-out infinite alternate;
+}
+.scn-rays {
+  animation: scn-rays 3s ease-in-out infinite alternate;
+}
+@keyframes scn-beam {
+  from { transform: rotate(-7deg); }
+  to { transform: rotate(7deg); }
+}
+/* The front of the beam is 60 units from its hinge, so a 7 degree tilt lifts
+   it 60 x sin(7 deg) = 7.3 units; the back (50 units) moves 6.1 the other way. */
+@keyframes scn-rod {
+  from { transform: translateY(7.3px); }
+  to { transform: translateY(-7.3px); }
+}
+@keyframes scn-pitman {
+  from { transform: translateY(-6.1px); }
+  to { transform: translateY(6.1px); }
+}
+@keyframes scn-crank {
+  to { transform: rotate(360deg); }
+}
+@keyframes scn-sway {
+  from { transform: rotate(-3deg); }
+  to { transform: rotate(3deg); }
+}
+@keyframes scn-rays {
+  from { opacity: 0.25; }
+  to { opacity: 1; }
+}
+/* People who have asked their device for less motion get a still picture. */
+@media (prefers-reduced-motion: reduce) {
+  .scn * {
+    animation: none !important;
+  }
+}

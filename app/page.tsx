@@ -2,6 +2,7 @@
 // and the trading simulator, instead of dropping visitors straight into one.
 
 import Link from "next/link";
+import { Corn, Pumpjack, Scene } from "@/components/Scenery";
 import { copy } from "@/lib/copy";
 
 const CTA =
@@ -10,8 +11,8 @@ const CTA =
 export default function Home() {
   const text = copy.landing;
   const parts = [
-    { href: "/lesson", ...text.learn, body: copy.meta.description, cta: text.learn.cta },
-    { href: "/trade", ...text.practice, body: copy.trade.meta.description, cta: copy.trade.lessonLink.cta },
+    { href: "/lesson", Art: Pumpjack, ...text.learn, body: copy.meta.description, cta: text.learn.cta },
+    { href: "/trade", Art: Corn, ...text.practice, body: copy.trade.meta.description, cta: copy.trade.lessonLink.cta },
   ];
   return (
     <main className="min-h-svh bg-paper text-ink">
@@ -19,7 +20,9 @@ export default function Home() {
         <h1 className="font-serif text-5xl leading-tight sm:text-7xl">{copy.meta.name}</h1>
         <p className="mt-4 max-w-2xl text-xl leading-relaxed text-balance">{text.intro}</p>
 
-        <ol className="mt-12 grid gap-6 md:grid-cols-2">
+        <Scene className="mt-10 w-full" />
+
+        <ol className="mt-10 grid gap-6 md:grid-cols-2">
           {parts.map((part, i) => (
             <li key={part.href}>
               {/* WHY one big link: the whole card is clickable, so there is no
@@ -28,6 +31,7 @@ export default function Home() {
                 href={part.href}
                 className="group flex h-full flex-col items-start rounded-lg border border-rule p-6 hover:border-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crude sm:p-8"
               >
+                <part.Art className="mb-5 h-20 text-ink" />
                 <span className="text-sm font-medium tracking-wide text-muted uppercase">
                   {i + 1} · {part.kicker}
                 </span>
