@@ -2,6 +2,7 @@
 // data is loaded once here and handed down to the chapters.
 
 import type { Metadata } from "next";
+import { Fragment } from "react";
 import Collar from "@/components/chapters/Collar";
 import Curve from "@/components/chapters/Curve";
 import Hero from "@/components/chapters/Hero";
@@ -77,7 +78,10 @@ export default async function Lesson() {
   if (vol) steps.push({ id: "vol-gauge", name: nameOf(copy.volGauge), node: <VolGauge data={vol} /> });
   if (sandbox) steps.push({ id: "sandbox", name: nameOf(copy.sandbox), node: <Sandbox data={sandbox} /> });
 
-  const lesson = <LessonSteps steps={steps} end={<LessonLink />} />;
+  // WHY the keys: the chapters travel to the browser as a list, and React wants
+  // every item in a list to carry a unique name ("key") so it can tell them apart.
+  const keyed = steps.map((step) => ({ ...step, node: <Fragment key={step.id}>{step.node}</Fragment> }));
+  const lesson = <LessonSteps steps={keyed} end={<LessonLink />} />;
 
   return (
     <>
