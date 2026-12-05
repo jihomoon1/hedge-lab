@@ -9,9 +9,13 @@ import ModeToggle from "./ModeToggle";
 
 const FOCUS = "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crude";
 
+// The last two are reference pages: phones have no room for them here, so
+// there they are reached from the links at the bottom of each page.
 const PAGES = [
-  { href: "/lesson", label: copy.nav.lesson },
-  { href: "/trade", label: copy.nav.simulator },
+  { href: "/lesson", label: copy.nav.lesson, wideOnly: false },
+  { href: "/trade", label: copy.nav.simulator, wideOnly: false },
+  { href: "/glossary", label: copy.nav.glossary, wideOnly: true },
+  { href: "/about", label: copy.nav.about, wideOnly: true },
 ] as const;
 
 export default function SiteNav() {
@@ -37,7 +41,7 @@ export default function SiteNav() {
                 key={page.href}
                 href={page.href}
                 aria-current={current ? "page" : undefined}
-                className={`flex min-h-9 items-center rounded-full px-2 text-sm font-medium sm:px-3 ${FOCUS} ${
+                className={`min-h-9 items-center rounded-full px-2 text-sm font-medium sm:px-3 ${page.wideOnly ? "hidden md:flex" : "flex"} ${FOCUS} ${
                   current ? "text-ink underline decoration-crude decoration-2 underline-offset-8" : "text-muted hover:text-ink"
                 }`}
               >

@@ -10,6 +10,7 @@ import Chapter from "../Chapter";
 import ChartFrame from "../charts/ChartFrame";
 import PriceHistory, { type HistoryRow } from "../charts/PriceHistory";
 import { useMode } from "../ModeToggle";
+import { usePredict } from "../Predict";
 import RichText from "../RichText";
 
 export default function History({ data }: { data: HistoryData }) {
@@ -36,6 +37,15 @@ export default function History({ data }: { data: HistoryData }) {
     rvMaxDate: longDate(data.rvMax.date),
     date: longDate(data.asOf),
   };
+
+  const predict = usePredict("history", {
+    prompt: copy.predict.history,
+    min: -50,
+    max: 100,
+    start: 40,
+    answer: data.low.value,
+    format: price,
+  });
 
   const chart = (
     <ChartFrame
@@ -114,6 +124,7 @@ export default function History({ data }: { data: HistoryData }) {
       body={text.body.map((paragraph) => fill(paragraph, values))}
       extra={calloutList}
       aha={text.aha}
+      predict={predict}
     />
   );
 }

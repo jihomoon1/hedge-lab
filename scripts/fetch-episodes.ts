@@ -1,18 +1,21 @@
-// One-off: fetch the raw history behind the four trading-simulator episodes
-// and save it to data/episodes.json. History does not change, so this only
-// needs re-running to re-check the numbers.
+// One-off: fetch the raw history behind the trading-simulator episodes and
+// save it to data/episodes.json. History does not change, so an episode that
+// is already in the file is kept as it is; only missing ones are fetched.
+// (Delete the file first to re-fetch and re-check everything.)
 //
 //   node --env-file=.env.local scripts/fetch-episodes.ts
 //
 // Nothing is filled in or estimated: a day with no close is left out.
 
-import { writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 
 const EPISODES = [
   { id: "oil-2008", commodity: "oil", year: 2008, symbol: "CL=F" },
   { id: "oil-2020", commodity: "oil", year: 2020, symbol: "CL=F" },
   { id: "corn-2008", commodity: "corn", year: 2008, symbol: "ZC=F" },
   { id: "corn-2012", commodity: "corn", year: 2012, symbol: "ZC=F" },
+  { id: "wheat-2022", commodity: "wheat", year: 2022, symbol: "ZW=F" },
+  { id: "gas-2005", commodity: "gas", year: 2005, symbol: "NG=F" },
 ] as const;
 
 const seconds = (iso: string) => Math.floor(Date.parse(`${iso}T00:00:00Z`) / 1000);
@@ -56,14 +59,23 @@ async function rates(year: number) {
     .map((o) => ({ date: o.date, value: Number(o.value) }));
 }
 
+const file = new URL("../data/episodes.json", import.meta.url);
+const saved: { id: string }[] = existsSync(file) ? JSON.parse(readFileSync(file, "utf8")).episodes : [];
+
 const episodes = [];
 for (const episode of EPISODES) {
+  const kept = saved.find((e) => e.id === episode.id);
+  if (kept) {
+    console.log(`${episode.id}: already saved, kept`);
+    episodes.push(kept);
+    continue;
+  }
   const [c, r] = await Promise.all([closes(episode.symbol, episode.year), rates(episode.year)]);
   console.log(`${episode.id}: ${c.length} closes (${c[0].date} to ${c.at(-1)!.date}), ${r.length} rates`);
   episodes.push({ ...episode, closes: c, rates: r });
 }
 
 writeFileSync(
-  new URL("../data/episodes.json", import.meta.url),
+  file,
   JSON.stringify({ fetchedAt: new Date().toISOString(), episodes }) + "\n",
 );

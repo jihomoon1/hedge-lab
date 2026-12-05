@@ -101,6 +101,14 @@ describe("lastTradeDates", () => {
     ]);
   });
 
+  it("gives natural gas twelve expiries, each the third-to-last trading day of its month", () => {
+    const days = getEpisode("gas-2005").days.map((d) => d.date);
+    const expiries = lastTradeDates("gas", 2005, days);
+    expect(expiries).toHaveLength(12);
+    // January 2005 ended Thu 27, Fri 28, Mon 31: the third-to-last trading day is the 27th.
+    expect(expiries[0]).toBe("2005-01-27");
+  });
+
   it("gives oil twelve expiries a year, including the two famous ones", () => {
     expect(lastTradeDates("oil", 2008, [])).toHaveLength(12);
     expect(lastTradeDates("oil", 2008, [])).toContain("2008-09-22");
@@ -123,6 +131,8 @@ describe("the saved episodes", () => {
     expect(getEpisode("oil-2008").omitted).toEqual([]);
     expect(getEpisode("corn-2008").omitted).toEqual([]);
     expect(getEpisode("corn-2012").omitted).toEqual([]);
+    expect(getEpisode("wheat-2022").omitted).toEqual([]);
+    expect(getEpisode("gas-2005").omitted).toEqual([]);
   });
 
   it("switches oil contracts the day after expiry", () => {

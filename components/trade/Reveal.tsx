@@ -17,19 +17,22 @@ import {
   YAxis,
 } from "recharts";
 import { copy, fill } from "@/lib/copy";
-import { CONTEXT_DAYS, EPISODE_IDS, type Episode } from "@/lib/episodes";
+import { CONTEXT_DAYS, episodeLetter, type Episode } from "@/lib/episodes";
 import { decimal, longDate, pct, price, shortDate, signedPct, usd } from "@/lib/format";
-import { START_CASH, score, type SimState, type Trade } from "@/lib/sim";
+import { PRODUCER_UNITS, START_CASH, review as reviewGame, score, type Role, type SimState, type Trade } from "@/lib/sim";
+import { EPISODE_SOURCES } from "@/lib/sources";
 import { GAME_PARAM, encodeGame } from "@/lib/simShare";
 import ChartFrame from "../charts/ChartFrame";
 import { axisLine, axisTick, TooltipBox } from "../charts/parts";
 import { isBuy, TradeMark } from "./PriceChart";
+import { HedgeResult, ReviewSection } from "./ResultBreakdown";
 import { BUTTON, BUTTON_SOLID, contractCount } from "./TradeTicket";
 
-const SYMBOL = { oil: "CL=F", corn: "ZC=F" } as const;
+const SYMBOL = { oil: "CL=F", corn: "ZC=F", wheat: "ZW=F", gas: "NG=F" } as const;
 
-/** The real price in dollars: oil is quoted in $ a barrel, corn in cents a bushel. */
-const dollarsOf = (episode: Episode, close: number) => (episode.commodity === "corn" ? close / 100 : close);
+/** The real price in dollars: corn and wheat are quoted in cents a bushel, oil and gas already in dollars. */
+const dollarsOf = (episode: Episode, close: number) =>
+  episode.commodity === "corn" || episode.commodity === "wheat" ? close / 100 : close;
 
 type Row = { t: number; d: string; p: number };
 type HoverProps = { active?: boolean; payload?: readonly { payload?: Row }[] };
@@ -94,12 +97,14 @@ function RealChart({ episode, trades }: { episode: Episode; trades: Trade[] }) {
 type Props = {
   episode: Episode;
   state: SimState;
+  /** The goal the game was played with. */
+  role: Role;
   /** True when this result came from someone's link rather than this browser's game. */
   shared: boolean;
   onPlayAgain: () => void;
 };
 
-export default function Reveal({ episode, state, shared, onPlayAgain }: Props) {
+export default function Reveal({ episode, state, role, shared, onPlayAgain }: Props) {
   const text = copy.trade.reveal;
   const days = episode.days;
   const dollar = (close: number) => price(dollarsOf(episode, close));
@@ -118,6 +123,8 @@ export default function Reveal({ episode, state, shared, onPlayAgain }: Props) {
     symbol: SYMBOL[episode.commodity],
   };
 
+  const review = reviewGame(episode, state.actions);
+  const sources = EPISODE_SOURCES[episode.id];
   const result = score(episode, state);
   const ahead = Math.round((result.result - result.buyHold) * 100) / 100;
   const rows = [
@@ -138,7 +145,7 @@ export default function Reveal({ episode, state, shared, onPlayAgain }: Props) {
   );
   async function copyLink() {
     const { origin, pathname } = window.location;
-    const link = `${origin}${pathname}?${GAME_PARAM}=${encodeGame(episode.id, state.actions)}`;
+    const link = `${origin}${pathname}?${GAME_PARAM}=${encodeGame(episode.id, state.actions, role)}`;
     try {
       await navigator.clipboard.writeText(link);
       setManualLink(null);
@@ -171,7 +178,7 @@ export default function Reveal({ episode, state, shared, onPlayAgain }: Props) {
     return fill(text.tradeSellOption, { cost: usd(trade.cash) });
   }
 
-  const letter = "ABCD"[EPISODE_IDS.indexOf(episode.id)];
+  const letter = episodeLetter(episode.id);
 
   return (
     <div className="mx-auto max-w-4xl space-y-12">
@@ -187,10 +194,33 @@ export default function Reveal({ episode, state, shared, onPlayAgain }: Props) {
         </h2>
         {state.status === "blown" && (
           <p className="mt-4 text-lg leading-relaxed">
-            {fill(text.blownBody, { day: String(state.day - CONTEXT_DAYS + 1) })}
+            {fill(role === "producer" ? text.blownProducer : text.blownBody, {
+              day: String(state.day - CONTEXT_DAYS + 1),
+              units: PRODUCER_UNITS.toLocaleString("en-US"),
+            })}
           </p>
         )}
         <p className="mt-4 text-lg leading-relaxed">{fill(text.story[episode.id], values)}</p>
+        {sources.length > 0 && (
+          <div className="mt-3 text-sm text-muted">
+            <p className="font-medium">{text.sourcesTitle}</p>
+            <ul className="mt-1 list-disc space-y-1 pl-5">
+              {sources.map((source) => (
+                <li key={source.url}>
+                  <a
+                    href={source.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="underline decoration-1 underline-offset-4 hover:text-ink focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-crude"
+                  >
+                    {source.title}
+                  </a>
+                  {`, ${source.publisher}`}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </header>
 
       <div>
@@ -208,7 +238,9 @@ export default function Reveal({ episode, state, shared, onPlayAgain }: Props) {
         ))}
       </div>
 
-      <section aria-labelledby="score-title">
+      {role === "producer" && <HedgeResult episode={episode} review={review} />}
+
+      <section aria-labelledby="score-title" hidden={role === "producer"}>
         <h3 id="score-title" className="font-serif text-2xl">
           {text.scoreTitle}
         </h3>
@@ -253,6 +285,8 @@ export default function Reveal({ episode, state, shared, onPlayAgain }: Props) {
               : text.level}
         </p>
       </section>
+
+      <ReviewSection episode={episode} review={review} blown={state.status === "blown"} />
 
       <section aria-labelledby="trades-title">
         <h3 id="trades-title" className="font-serif text-2xl">

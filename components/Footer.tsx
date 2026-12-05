@@ -1,8 +1,10 @@
 // The footer: a glossary of every underlined term, where the data comes
 // from and how fresh it is, who built the site, and the disclaimer.
 
-import { copy, fill, terms } from "@/lib/copy";
+import { copy, fill } from "@/lib/copy";
 import { longDate } from "@/lib/format";
+import GlossaryList from "./GlossaryList";
+import SiteLinks from "./SiteLinks";
 
 /** The latest date of each data feed, "YYYY-MM-DD", or null if nothing has loaded. */
 export type FooterDates = Record<
@@ -15,9 +17,6 @@ const LINK =
 
 export default function Footer({ dates }: { dates: FooterDates }) {
   const text = copy.footer;
-  // In the order the story introduces them.
-  const glossary = Object.entries(terms);
-
   return (
     <footer className="border-t border-rule bg-paper text-ink">
       <div className="mx-auto max-w-7xl px-4 py-16 sm:px-8">
@@ -25,23 +24,9 @@ export default function Footer({ dates }: { dates: FooterDates }) {
           {text.glossaryTitle}
         </h2>
         <p className="mt-2 text-sm text-muted">{text.glossaryIntro}</p>
-        <dl className="mt-6 grid gap-x-12 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
-          {glossary.map(([key, term]) => (
-            <div key={key}>
-              <dt className="font-medium">
-                <span className="block first-letter:uppercase">
-                  {term.plain}
-                </span>
-                <span className="num mt-0.5 block text-sm font-normal text-muted">
-                  {text.deskHeading}: {term.desk}
-                </span>
-              </dt>
-              <dd className="mt-1 text-sm leading-relaxed text-ink">
-                {term.def}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        <div className="mt-6">
+          <GlossaryList />
+        </div>
 
         <h2 className="mt-16 font-serif text-2xl sm:text-3xl">
           {text.sourcesTitle}
@@ -71,7 +56,9 @@ export default function Footer({ dates }: { dates: FooterDates }) {
           ))}
         </ul>
 
-        <div className="mt-16 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 border-t border-rule pt-6 text-sm">
+        <SiteLinks className="mt-10" />
+
+        <div className="mt-6 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-3 border-t border-rule pt-6 text-sm">
           <p>
             {text.builtBy}
             {" · "}

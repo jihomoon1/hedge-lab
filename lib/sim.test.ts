@@ -9,9 +9,12 @@ import {
   freeCash,
   futuresPnl,
   margin,
+  PRODUCER_UNITS,
+  hedgeScore,
   newGame,
   optionValue,
   replay,
+  review,
   score,
   strikesAt,
   volAt,
@@ -338,5 +341,104 @@ describe("replay and score", () => {
     expect(holder.status).toBe("finished");
     // Daily settlement rounds to cents each day, so allow a few cents of drift.
     expect(Math.abs(score(ep, holder).result - score(ep, nothing).buyHold)).toBeLessThan(2);
+  });
+});
+
+describe("review", () => {
+  const futures = (contracts: number): Action => ({ kind: "futures", contracts });
+  const day: Action = { kind: "advance", days: 1 };
+  const week: Action = { kind: "advance", days: 5 };
+
+  it("splits futures into stretches, each with its own gain or loss", () => {
+    // Playable days: 100, 104, 110, 107, 101.
+    const ep = episode([100, 104, 110, 107, 101]);
+    // Long 2 for two days (+10 points), then short 1 for two days (−9 points).
+    const { items, equity: path } = review(ep, [futures(2), day, day, futures(-3), day, day]);
+    expect(items).toEqual([
+      // 2 × $1,000 × (110 − 100) = $20,000
+      { kind: "futures", contracts: 2, fromDay: CONTEXT_DAYS, toDay: CONTEXT_DAYS + 2, pnl: 20_000 },
+      // −1 × $1,000 × (101 − 110) = $9,000
+      { kind: "futures", contracts: -1, fromDay: CONTEXT_DAYS + 2, toDay: CONTEXT_DAYS + 4, pnl: 9_000 },
+    ]);
+    expect(path).toEqual([100_000, 108_000, 120_000, 123_000, 129_000]);
+  });
+
+  it("records what an option cost and what it returned", () => {
+    const ep = episode([100, 100, 90, 90, 90, 90]);
+    const strike = strikesAt(ep, CONTEXT_DAYS)[2]; // at the money: 100
+    const actions: Action[] = [{ kind: "buyOption", type: "put", strike, contracts: 1 }, week];
+    const end = run(ep, actions);
+    const { items } = review(ep, actions);
+    expect(items).toHaveLength(1);
+    const item = items[0];
+    if (item.kind !== "option") throw new Error("expected an option");
+    // The put expires on the last day worth (100 − 90) × $1,000 = $10,000.
+    expect(item.returned).toBe(10_000);
+    expect(item.how).toBe("expired");
+    expect(item.pnl).toBeCloseTo(10_000 - item.paid, 2);
+    // The one position explains the whole result.
+    expect(item.pnl).toBeCloseTo(score(ep, end).result, 2);
+  });
+
+  it.each(EPISODE_IDS)("%s: the breakdown adds up to the result", (id) => {
+    const ep = getEpisode(id);
+    const actions: Action[] = [
+      { kind: "buyOption", type: "put", strike: strikesAt(ep, CONTEXT_DAYS)[1], contracts: 2 },
+      futures(1),
+      week,
+      week,
+      futures(-2),
+      week,
+    ];
+    let state = run(ep, actions);
+    while (state.status === "playing") {
+      actions.push(week);
+      state = run(ep, [week], state);
+    }
+    const { items, equity: path } = review(ep, actions);
+    expect(path).toHaveLength(ep.days.length - CONTEXT_DAYS);
+    if (state.status === "finished") {
+      const total = items.reduce((sum, item) => sum + item.pnl, 0);
+      expect(total).toBeCloseTo(score(ep, state).result, 2);
+      expect(path.at(-1)).toBe(score(ep, state).final);
+    }
+  });
+});
+
+describe("hedgeScore", () => {
+  const day: Action = { kind: "advance", days: 1 };
+  const ep = episode([100, 104, 96, 101, 93]);
+
+  it("with no trades, the sale is fully exposed", () => {
+    const s = hedgeScore(ep, review(ep, [day, day, day, day]).equity);
+    expect(s.locked).toBe(200_000); // 2,000 units × 100
+    expect(s.unhedged).toBe(186_000); // 2,000 × 93
+    expect(s.trading).toBe(0);
+    expect(s.total).toBe(186_000);
+    expect(s.cut).toBe(0);
+    expect(s.lowHedged).toBe(186_000);
+  });
+
+  it("selling futures for the whole sale removes every swing", () => {
+    const contracts = -PRODUCER_UNITS / 1_000; // short 2
+    const s = hedgeScore(ep, review(ep, [{ kind: "futures", contracts }, day, day, day, day]).equity);
+    // The sale fell $14,000; the short futures made $14,000.
+    expect(s.trading).toBe(14_000);
+    expect(s.total).toBe(200_000);
+    expect(s.swingHedged).toBeCloseTo(0, 6);
+    expect(s.cut).toBeCloseTo(1, 6);
+    expect(s.lowHedged).toBe(200_000);
+    expect(s.lowUnhedged).toBe(186_000);
+  });
+
+  it("hedging half the sale halves the swings", () => {
+    const s = hedgeScore(ep, review(ep, [{ kind: "futures", contracts: -1 }, day, day, day, day]).equity);
+    expect(s.cut).toBeCloseTo(0.5, 6);
+    expect(s.total).toBe(193_000); // 186,000 + 7,000
+  });
+
+  it("buying futures on top of the sale adds risk", () => {
+    const s = hedgeScore(ep, review(ep, [{ kind: "futures", contracts: 2 }, day, day, day, day]).equity);
+    expect(s.cut).toBeCloseTo(-1, 6);
   });
 });

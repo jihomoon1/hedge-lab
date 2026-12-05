@@ -342,3 +342,178 @@ export function score(ep: Episode, s: SimState): Score {
     buyHoldPct: buyHold / START_CASH,
   };
 }
+
+// ---------------------------------------------------------------------------
+// Review: where a finished game's result came from
+// ---------------------------------------------------------------------------
+
+/** A run of days over which the same futures position was held. */
+export type Stretch = {
+  kind: "futures";
+  /** Positive is long (bought), negative is short (sold). */
+  contracts: number;
+  /** Indexes into episode.days. */
+  fromDay: number;
+  toDay: number;
+  /** Gain or loss over the stretch, in $: the sum of its daily settlements. */
+  pnl: number;
+};
+
+/** What became of one option position. */
+export type OptionOutcome = {
+  kind: "option";
+  type: OptionType;
+  strike: number;
+  contracts: number;
+  boughtDay: number;
+  endDay: number;
+  paid: number;
+  /** $ received when it was sold back or expired; 0 if the account blew up first. */
+  returned: number;
+  how: "sold" | "expired" | "lost";
+  /** returned − paid. */
+  pnl: number;
+};
+
+export type ReviewItem = Stretch | OptionOutcome;
+
+export type Review = {
+  /** Account value at the close of every day from the first playable day to the episode's last. */
+  equity: number[];
+  /** In the order they began. Unless the account blew up, their gains and losses add up to the result. */
+  items: ReviewItem[];
+};
+
+/**
+ * Replay a game one day at a time and record what each position made or lost.
+ * Stops quietly at an action the rules refuse, like `replay`.
+ */
+export function review(ep: Episode, actions: Action[]): Review {
+  let state = newGame();
+  const path = [equity(ep, state)];
+  const items: ReviewItem[] = [];
+  const bought = new Map<number, number>(); // option id → day bought
+  let stretch: Stretch | null = null;
+
+  const close = (o: OptionPosition, endDay: number, returned: number, how: OptionOutcome["how"]) => {
+    items.push({
+      kind: "option",
+      type: o.type,
+      strike: o.strike,
+      contracts: o.contracts,
+      boughtDay: bought.get(o.id) ?? endDay,
+      endDay,
+      paid: o.paid,
+      returned,
+      how,
+      pnl: cents(returned - o.paid),
+    });
+  };
+
+  outer: for (const action of actions) {
+    if (action.kind !== "advance") {
+      const before = state;
+      const result = apply(ep, state, action);
+      if (result.refused) break;
+      state = result.state;
+      if (action.kind === "buyOption") bought.set(before.nextOptionId, before.day);
+      if (action.kind === "sellOption") {
+        const option = before.options.find((o) => o.id === action.id)!;
+        close(option, before.day, cents(state.cash - before.cash), "sold");
+      }
+      continue;
+    }
+    for (let i = 0; i < action.days; i++) {
+      if (state.status !== "playing") break outer;
+      const before = state;
+      state = apply(ep, state, { kind: "advance", days: 1 }).state;
+
+      const held = before.futures.contracts;
+      if (held !== 0) {
+        const index = (d: number) => ep.days[d].index;
+        const pnl = cents(cents(held * index(state.day) * MULTIPLIER) - cents(held * index(before.day) * MULTIPLIER));
+        if (stretch && stretch.contracts === held && stretch.toDay === before.day) {
+          stretch.toDay = state.day;
+          stretch.pnl = cents(stretch.pnl + pnl);
+        } else {
+          stretch = { kind: "futures", contracts: held, fromDay: before.day, toDay: state.day, pnl };
+          items.push(stretch);
+        }
+      }
+      for (const option of before.options) {
+        if (state.options.some((o) => o.id === option.id)) continue;
+        if (state.status === "blown") close(option, state.day, 0, "lost");
+        else close(option, state.day, positionValue(ep, state.day, option), "expired");
+      }
+      path.push(equity(ep, state));
+    }
+  }
+  // A blown account stays at zero for the rest of the episode.
+  if (state.status === "blown") {
+    while (path.length < ep.days.length - CONTEXT_DAYS) path.push(0);
+  }
+  return { equity: path, items };
+}
+
+// ---------------------------------------------------------------------------
+// The producer's goal: protect a sale, not make a trading profit
+// ---------------------------------------------------------------------------
+
+export type Role = "trader" | "producer";
+
+/**
+ * In the producer's game you will sell this many units on the last day.
+ * It equals two futures contracts, so selling two contracts hedges all of it.
+ */
+export const PRODUCER_UNITS = 2 * MULTIPLIER;
+
+export type HedgeScore = {
+  /** What the sale was worth on the first day, in $: the amount a perfect lock would have kept. */
+  locked: number;
+  /** What the sale fetched at the final price, in $. */
+  unhedged: number;
+  /** Gain or loss on the trades, in $. */
+  trading: number;
+  /** unhedged + trading. */
+  total: number;
+  /** Typical daily move (standard deviation of daily changes) of the sale's value alone, in $. */
+  swingUnhedged: number;
+  /** The same for the sale plus the trading account. */
+  swingHedged: number;
+  /** Share of the swings the trades removed: 1 − swingHedged ÷ swingUnhedged. Negative if they added risk. */
+  cut: number;
+  /** The lowest the sale alone was worth on any day, in $. */
+  lowUnhedged: number;
+  /** The lowest the sale plus trading gains was worth on any day, in $. */
+  lowHedged: number;
+};
+
+/** Standard deviation of the day-to-day changes in a series (sample, n − 1). */
+function swing(series: number[]): number {
+  const changes = series.slice(1).map((value, i) => value - series[i]);
+  if (changes.length < 2) return 0;
+  const mean = changes.reduce((a, b) => a + b, 0) / changes.length;
+  const variance = changes.reduce((a, b) => a + (b - mean) ** 2, 0) / (changes.length - 1);
+  return Math.sqrt(variance);
+}
+
+/** Score a producer's game from the daily account values that `review` returns. */
+export function hedgeScore(ep: Episode, equityPath: number[]): HedgeScore {
+  const sale = equityPath.map((_, i) => PRODUCER_UNITS * ep.days[CONTEXT_DAYS + i].index);
+  const both = equityPath.map((value, i) => sale[i] + value - START_CASH);
+  const unhedged = cents(sale[sale.length - 1]);
+  const trading = cents(equityPath[equityPath.length - 1] - START_CASH);
+  const swingUnhedged = swing(sale);
+  const swingHedged = swing(both);
+  return {
+    locked: cents(sale[0]),
+    unhedged,
+    trading,
+    total: cents(unhedged + trading),
+    swingUnhedged,
+    swingHedged,
+    cut: swingUnhedged > 0 ? 1 - swingHedged / swingUnhedged : 0,
+    lowUnhedged: cents(Math.min(...sale)),
+    lowHedged: cents(Math.min(...both)),
+  };
+}

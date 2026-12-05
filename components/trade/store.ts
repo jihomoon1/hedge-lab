@@ -5,10 +5,10 @@
 
 import { useSyncExternalStore } from "react";
 import { EPISODE_IDS, getEpisode, type EpisodeId } from "@/lib/episodes";
-import { replay, type Action } from "@/lib/sim";
+import { replay, type Action, type Role } from "@/lib/sim";
 import { decodeGame, encodeGame } from "@/lib/simShare";
 
-export type Game = { id: EpisodeId; actions: Action[] };
+export type Game = { id: EpisodeId; role: Role; actions: Action[] };
 
 const STORAGE_KEY = "hedge-lab-trade";
 
@@ -31,13 +31,13 @@ function load(): Game {
     // Storage can be blocked in private browsing. The game still works; it
     // just won't survive a refresh.
   }
-  return { id: randomEpisode(), actions: [] };
+  return { id: randomEpisode(), role: "trader", actions: [] };
 }
 
 function save(game: Game) {
   current = game;
   try {
-    window.localStorage.setItem(STORAGE_KEY, encodeGame(game.id, game.actions));
+    window.localStorage.setItem(STORAGE_KEY, encodeGame(game.id, game.actions, game.role));
   } catch {
     // See load().
   }
@@ -62,12 +62,17 @@ export function useGame(): Game | null {
 }
 
 export function setActions(game: Game, actions: Action[]) {
-  save({ id: game.id, actions });
+  save({ ...game, actions });
 }
 
-/** Start a fresh game on a different episode from the one just played. */
-export function startNewGame(previous?: EpisodeId) {
-  save({ id: randomEpisode(previous), actions: [] });
+/** Switch between the trader's and the producer's goal. Only before the first move. */
+export function setRole(game: Game, role: Role) {
+  if (game.actions.length === 0) save({ ...game, role });
+}
+
+/** Start a fresh game on a different episode from the one just played, with the same goal. */
+export function startNewGame(previous?: Game) {
+  save({ id: randomEpisode(previous?.id), role: previous?.role ?? "trader", actions: [] });
 }
 
 // Whether this browser has been through the instruction screens ----------------

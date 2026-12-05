@@ -140,3 +140,25 @@ export function Scene({ className }: { className?: string }) {
     </svg>
   );
 }
+
+/** A closer crop of the same picture for phone screens: one pumpjack, the sun, four stalks. */
+export function SceneCompact({ className }: { className?: string }) {
+  const ground = 150;
+  return (
+    <svg {...SVG} viewBox="0 0 360 160" className={`scn text-ink ${className ?? ""}`}>
+      <g stroke="var(--crude)" strokeWidth={2} strokeLinecap="round" fill="none">
+        <path d={`M176 ${ground} A30 30 0 0 1 236 ${ground}`} />
+        <path className="scn-rays" d="M206 110 V101 M177 121 L170 114 M235 121 L242 114" />
+      </g>
+      <g transform="translate(-14 30)">
+        <PumpjackParts />
+      </g>
+      {FIELD.slice(0, 4).map(([, size, delay], i) => (
+        <g key={i} transform={`translate(${262 + i * 26} ${ground}) scale(${size})`}>
+          <CornParts delay={delay} />
+        </g>
+      ))}
+      <line x1={4} y1={ground} x2={356} y2={ground} stroke="var(--rule)" strokeWidth={2} strokeLinecap="round" />
+    </svg>
+  );
+}

@@ -3,7 +3,8 @@
 // A link carries only the episode and the list of actions. The result screen
 // is recalculated from them, so a shared score always follows the rules.
 //
-// Format: the episode's position in EPISODE_IDS, then one token per action,
+// Format: the episode's position in EPISODE_IDS (followed by "h" when the
+// game was played as a producer hedging a sale), then one token per action,
 // joined by dots. Example: "0.f2.w.p95x1.w.s1.d"
 //   d        next day
 //   w        next week
@@ -13,7 +14,7 @@
 //   s3       sell back option number 3
 
 import { EPISODE_IDS, type EpisodeId } from "./episodes";
-import type { Action } from "./sim";
+import type { Action, Role } from "./sim";
 
 export const GAME_PARAM = "g";
 /** More actions than any real game needs; a longer link is rejected. */
@@ -51,19 +52,24 @@ function decodeAction(token: string): Action | null {
   return null;
 }
 
-export function encodeGame(id: EpisodeId, actions: Action[]): string {
-  return [String(EPISODE_IDS.indexOf(id)), ...actions.map(encodeAction)].join(".");
+export function encodeGame(id: EpisodeId, actions: Action[], role: Role = "trader"): string {
+  const head = `${EPISODE_IDS.indexOf(id)}${role === "producer" ? "h" : ""}`;
+  return [head, ...actions.map(encodeAction)].join(".");
 }
 
 /**
  * Read a game back from link text. Returns null for anything malformed.
  * Whether the actions are allowed by the rules is for `replay` to decide.
  */
-export function decodeGame(text: string | null | undefined): { id: EpisodeId; actions: Action[] } | null {
+export function decodeGame(
+  text: string | null | undefined,
+): { id: EpisodeId; role: Role; actions: Action[] } | null {
   if (!text) return null;
   const [head, ...tokens] = text.split(".");
-  if (!/^\d$/.test(head)) return null;
-  const id = EPISODE_IDS[Number(head)];
+  const match = /^(\d)(h?)$/.exec(head);
+  if (!match) return null;
+  const id = EPISODE_IDS[Number(match[1])];
+  const role: Role = match[2] ? "producer" : "trader";
   if (!id) return null;
   if (tokens.length > MAX_ACTIONS) return null;
   const actions: Action[] = [];
@@ -72,5 +78,5 @@ export function decodeGame(text: string | null | undefined): { id: EpisodeId; ac
     if (!action) return null;
     actions.push(action);
   }
-  return { id, actions };
+  return { id, role, actions };
 }

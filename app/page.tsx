@@ -2,7 +2,8 @@
 // and the trading simulator, instead of dropping visitors straight into one.
 
 import Link from "next/link";
-import { Corn, Pumpjack, Scene } from "@/components/Scenery";
+import { Corn, Pumpjack, Scene, SceneCompact } from "@/components/Scenery";
+import SiteLinks from "@/components/SiteLinks";
 import { copy } from "@/lib/copy";
 
 const CTA =
@@ -20,7 +21,9 @@ export default function Home() {
         <h1 className="font-serif text-5xl leading-tight sm:text-7xl">{copy.meta.name}</h1>
         <p className="mt-4 max-w-2xl text-xl leading-relaxed text-balance">{text.intro}</p>
 
-        <Scene className="mt-10 w-full" />
+        {/* Phones get a closer crop, so the drawing is not tiny. */}
+        <SceneCompact className="mt-8 w-full sm:hidden" />
+        <Scene className="mt-10 hidden w-full sm:block" />
 
         <ol className="mt-10 grid gap-6 md:grid-cols-2">
           {parts.map((part, i) => (
@@ -44,7 +47,10 @@ export default function Home() {
         </ol>
 
         <p className="mt-10 text-sm text-muted">{text.modeHint}</p>
-        <p className="mt-2 text-sm text-muted">{copy.footer.builtBy}</p>
+        <SiteLinks className="mt-4" />
+        <p className="mt-4 text-sm text-muted">
+          {copy.footer.builtBy} · {copy.footer.disclaimer}
+        </p>
       </div>
     </main>
   );

@@ -6,11 +6,12 @@ import { useEffect, useRef, useState } from "react";
 import { copy, fill } from "@/lib/copy";
 import { dollars } from "@/lib/format";
 import type { Episode } from "@/lib/episodes";
-import { MARGIN_RATE, MULTIPLIER, START_CASH, newGame } from "@/lib/sim";
+import { MARGIN_RATE, MULTIPLIER, START_CASH, newGame, type Role } from "@/lib/sim";
 import ChartFrame from "../charts/ChartFrame";
 import { useMode } from "../ModeToggle";
 import { TimeControlsPreview } from "./AccountPanel";
 import PriceChart from "./PriceChart";
+import RolePicker from "./RolePicker";
 import { BUTTON, BUTTON_SOLID, FuturesControls, OptionsForm } from "./TradeTicket";
 
 /** A switched-off copy of a control from the trading screen, shown beside the step that explains it. */
@@ -29,7 +30,15 @@ function Preview({ children }: { children: React.ReactNode }) {
 
 const nothing = () => undefined;
 
-export default function Guide({ episode, onDone }: { episode: Episode; onDone: () => void }) {
+type Props = {
+  episode: Episode;
+  onDone: () => void;
+  role: Role;
+  /** Left out when the game is already under way and the goal is fixed. */
+  onRole?: (role: Role) => void;
+};
+
+export default function Guide({ episode, onDone, role, onRole }: Props) {
   const mode = useMode();
   const text = copy.trade[mode];
   // Every game starts with the price at 100, so that is the deposit quoted here.
@@ -56,6 +65,8 @@ export default function Guide({ episode, onDone }: { episode: Episode; onDone: (
       preview: <OptionsForm episode={episode} state={state} onAction={nothing} bare />,
     },
     { title: text.guide.timeTitle, body: text.guide.timeBody, preview: <TimeControlsPreview /> },
+    // The last step is a real choice, not a preview.
+    ...(onRole ? [{ title: text.goal.title, body: text.goal.body, preview: null }] : []),
   ];
   const [at, setAt] = useState(0);
   const last = at === steps.length - 1;
@@ -81,7 +92,15 @@ export default function Guide({ episode, onDone }: { episode: Episode; onDone: (
         {steps[at].title}
       </h2>
       <p className="mt-4 text-lg leading-relaxed">{steps[at].body}</p>
-      <Preview>{steps[at].preview}</Preview>
+      {steps[at].preview ? (
+        <Preview>{steps[at].preview}</Preview>
+      ) : (
+        onRole && (
+          <div className="mt-6">
+            <RolePicker role={role} onChange={onRole} />
+          </div>
+        )
+      )}
       <div className="mt-8 flex flex-wrap gap-3">
         {at > 0 && (
           <button type="button" className={BUTTON} onClick={() => go(at - 1)}>

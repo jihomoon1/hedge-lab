@@ -2,7 +2,7 @@
 
 **How oil producers hedge, explained live.**
 
-Hedge Lab is a scroll-through site that teaches commodity derivatives by following one fictional oil producer, Dana, through her hedging decisions: a swap, a put, a collar and a three-way, each priced off real market data that refreshes every weekday. Every screen works on two levels. A beginner reads a story in plain English and drags sliders; a trader flips one switch to Desk Speak and sees strikes, Greeks and vol points on the same chart. Same chart, two vocabularies.
+Hedge Lab is a step-by-step site that teaches commodity derivatives by following one fictional oil producer, Dana, through her hedging decisions: a swap, a put, a collar and a three-way, each priced off real market data that refreshes every weekday. Every screen works on two levels. A beginner reads a story in plain English and drags sliders; a trader flips one switch to Desk Speak and sees strikes, Greeks and vol points on the same chart. Same chart, two vocabularies.
 
 **Live site:** https://the-hedge-lab.vercel.app
 
@@ -12,7 +12,7 @@ Hedge Lab is a scroll-through site that teaches commodity derivatives by followi
 
 ## What's in it
 
-Ten chapters on one page, each ending on one takeaway:
+An opening screen and nine chapters, shown one at a time. Each chapter opens with what it teaches and ends on one takeaway and a check question that unlocks the next chapter:
 
 0. Today's WTI price, and one question
 1. Meet Dana: what a $1 move in oil does to her month
@@ -27,9 +27,13 @@ Ten chapters on one page, each ending on one takeaway:
 
 ## Trading simulator
 
-At [`/trade`](https://the-hedge-lab.vercel.app/trade) a visitor gets $100,000 of pretend money and trades through one of four real episodes without knowing which one it is: oil in 2008 or 2020, or corn in 2008 or 2012. Dates are hidden and prices are rescaled to start at 100. They can buy or sell futures and buy calls and puts, move time forward a day or a week at a time, and see at the end what the market was, how they did against buying and holding, and what the simulator leaves out.
+At [`/trade`](https://the-hedge-lab.vercel.app/trade) a visitor gets $100,000 of pretend money and trades through one of six real episodes without knowing which one it is: oil in 2008 or 2020, corn in 2008 or 2012, wheat in 2022, or natural gas in 2005. Dates are hidden and prices are rescaled to start at 100. They can buy or sell futures and buy calls and puts, move time forward a day or a week at a time, and see at the end what the market was, how they did against buying and holding, which positions made or lost the most, and what the simulator leaves out. They can also play as a producer with a sale to protect, scored on how much of the day-to-day risk their trades removed.
 
 The rules are in [`lib/sim.ts`](lib/sim.ts) and the price data is a saved file, [`data/episodes.json`](data/episodes.json), fetched once from Yahoo Finance and FRED by [`scripts/fetch-episodes.ts`](scripts/fetch-episodes.ts). The design is in [`docs/superpowers/specs`](docs/superpowers/specs/2026-11-16-trade-simulator-design.md).
+
+## Reference pages
+
+[`/glossary`](https://the-hedge-lab.vercel.app/glossary) lists every term in both vocabularies. [`/about`](https://the-hedge-lab.vercel.app/about) says what is invented, how real producers differ from Dana, and how each number is calculated, with a worked Black-76 example.
 
 ## Data sources
 

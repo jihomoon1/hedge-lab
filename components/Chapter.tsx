@@ -5,6 +5,7 @@
 
 import type { ReactNode } from "react";
 import { useMode } from "./ModeToggle";
+import type { Prediction } from "./Predict";
 import RichText from "./RichText";
 
 type Props = {
@@ -23,6 +24,8 @@ type Props = {
   aha?: string;
   /** True for a second part of the same chapter: it gets a smaller heading, not a new chapter number. */
   sub?: boolean;
+  /** A "guess first" question (see Predict.tsx). Until it is answered, only the question shows. */
+  predict?: Prediction;
 };
 
 export default function Chapter({
@@ -35,9 +38,23 @@ export default function Chapter({
   extra,
   aha,
   sub,
+  predict,
 }: Props) {
   const mode = useMode();
   const Heading = sub ? "h3" : "h2";
+  if (predict?.pending) {
+    // WHY nothing else shows yet: the title, text and chart would all give the answer away.
+    return (
+      <section id={id} aria-labelledby={`${id}-kicker`} className="border-t border-rule">
+        <div className="mx-auto max-w-3xl px-4 pt-16 pb-24 sm:px-8 lg:pt-[12vh]">
+          <p id={`${id}-kicker`} className="mb-4 text-sm font-medium tracking-wide text-muted uppercase">
+            {kicker}
+          </p>
+          {predict.pending}
+        </div>
+      </section>
+    );
+  }
   return (
     <section id={id} aria-labelledby={`${id}-title`} className="border-t border-rule">
       <div className="mx-auto max-w-7xl px-4 sm:px-8 lg:grid lg:grid-cols-[2fr_3fr] lg:gap-x-12">
@@ -64,6 +81,7 @@ export default function Chapter({
         {controls && <div className="mt-6 lg:col-start-1">{controls}</div>}
 
         <div className="mt-6 space-y-4 text-lg leading-relaxed lg:col-start-1">
+          {predict?.result}
           {body.map((paragraph, i) => (
             <p key={i}>
               <RichText text={paragraph} />

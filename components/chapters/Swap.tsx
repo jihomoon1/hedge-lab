@@ -13,6 +13,7 @@ import ChartFrame from "../charts/ChartFrame";
 import { LegendRow } from "../charts/parts";
 import PayoffChart, { type PayoffLine, type PayoffRow } from "../charts/PayoffChart";
 import { useMode } from "../ModeToggle";
+import { usePredict } from "../Predict";
 import Slider from "../Slider";
 import StatList from "../StatList";
 import Term from "../Term";
@@ -89,6 +90,16 @@ export default function Swap({ curve, today }: Props) {
       />
     </ChartFrame>
   );
+
+  const predict = usePredict("swap", {
+    prompt: fill(copy.predict.swap, values),
+    min: DANA.priceMin,
+    max: DANA.priceMax,
+    step: 0.5,
+    start: DANA.priceMin,
+    answer: strip,
+    format: price,
+  });
 
   // Three "what if" prices: a crash, today's price, and a spike.
   const scenarios = [40, today, 120];
@@ -174,6 +185,7 @@ export default function Swap({ curve, today }: Props) {
       controls={controls}
       body={text.body.map((paragraph) => fill(paragraph, values))}
       aha={text.aha}
+      predict={predict}
     />
   );
 }

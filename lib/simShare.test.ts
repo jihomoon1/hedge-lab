@@ -21,8 +21,14 @@ describe("game links", () => {
   });
 
   it("reads back exactly what was written", () => {
-    expect(decodeGame(encodeGame("oil-2020", actions))).toEqual({ id: "oil-2020", actions });
-    expect(decodeGame(encodeGame("oil-2008", []))).toEqual({ id: "oil-2008", actions: [] });
+    expect(decodeGame(encodeGame("oil-2020", actions))).toEqual({ id: "oil-2020", role: "trader", actions });
+    expect(decodeGame(encodeGame("oil-2008", []))).toEqual({ id: "oil-2008", role: "trader", actions: [] });
+    // A producer's game carries an "h" after the episode number.
+    expect(encodeGame("oil-2008", actions, "producer").startsWith("1h.")).toBe(true);
+    expect(decodeGame(encodeGame("oil-2008", actions, "producer"))).toEqual({ id: "oil-2008", role: "producer", actions });
+    // The two episodes added later sit at the end, so older links still point at the same episodes.
+    expect(decodeGame("4")!.id).toBe("wheat-2022");
+    expect(decodeGame("5h")!.id).toBe("gas-2005");
   });
 
   it.each([

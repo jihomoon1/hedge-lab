@@ -13,6 +13,7 @@ import { LegendRow } from "../charts/parts";
 import PayoffChart, { payoffGrid, type PayoffLine } from "../charts/PayoffChart";
 import { cents, useHedge } from "../HedgeState";
 import { useMode } from "../ModeToggle";
+import { usePredict } from "../Predict";
 import Readout from "../Readout";
 import Slider from "../Slider";
 import StatList from "../StatList";
@@ -49,6 +50,16 @@ export default function Put() {
     floor: price(floor),
     delta: decimal(greeks.delta, 2),
   };
+
+  const predict = usePredict("put", {
+    prompt: fill(copy.predict.put, { ...values, strike: priceShort(putStrike), F: price(F) }),
+    min: 0,
+    max: 30,
+    step: 0.25,
+    start: 1,
+    answer: basePremium,
+    format: price,
+  });
 
   // Rebuilt on every draw: about 25 rows of arithmetic, far cheaper than a frame.
   const rows = payoffGrid(DANA.priceMin, DANA.priceMax, [putStrike]).map((s) => ({
@@ -163,6 +174,7 @@ export default function Put() {
       controls={controls}
       body={text.body.map((paragraph) => fill(paragraph, values))}
       aha={text.aha}
+      predict={predict}
     />
   );
 }

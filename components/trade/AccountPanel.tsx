@@ -8,6 +8,7 @@ import type { Episode } from "@/lib/episodes";
 import { decimal, pct, usd } from "@/lib/format";
 import {
   MULTIPLIER,
+  PRODUCER_UNITS,
   START_CASH,
   equity,
   freeCash,
@@ -37,6 +38,30 @@ export function AccountValue({ episode, state }: Base) {
       <p className="text-sm font-medium text-muted">{text.accountValue}</p>
       <p className="num mt-1 text-4xl font-semibold">{usd(value)}</p>
       <p className={`num mt-1 text-sm ${toneClass(change)}`}>{fill(text.sinceStart, { amount: usd(change) })}</p>
+    </div>
+  );
+}
+
+/** The producer's game only: the sale being protected, and what it plus the trades are worth today. */
+export function SalePanel({ episode, state }: Base) {
+  const text = copy.trade[useMode()].goal;
+  const sale = Math.round(PRODUCER_UNITS * episode.days[state.day].index * 100) / 100;
+  const gains = Math.round((equity(episode, state) - START_CASH) * 100) / 100;
+  const fresh = state.actions.length === 0;
+  return (
+    <div className="rounded-lg border border-rule p-4 text-sm">
+      <p className="font-medium text-muted">{text.saleLabel}</p>
+      <p className="num mt-1">
+        {fill(text.saleValue, { units: PRODUCER_UNITS.toLocaleString("en-US"), value: usd(sale) })}
+      </p>
+      <p className="mt-3 font-medium text-muted">{text.totalLabel}</p>
+      {/* e.g. $200,000.00 sale + ($1,500.00) trading = $198,500.00 */}
+      <p className="num mt-1 text-lg font-semibold">{usd(sale + gains)}</p>
+      {fresh && (
+        <p className="mt-3 leading-relaxed text-muted">
+          {fill(text.hint, { contracts: contractCount(PRODUCER_UNITS / MULTIPLIER) })}
+        </p>
+      )}
     </div>
   );
 }

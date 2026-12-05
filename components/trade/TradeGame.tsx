@@ -6,17 +6,19 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { copy, fill } from "@/lib/copy";
-import { CONTEXT_DAYS, EPISODE_IDS, getEpisode } from "@/lib/episodes";
+import { CONTEXT_DAYS, episodeLetter, getEpisode } from "@/lib/episodes";
 import { decimal, dollars } from "@/lib/format";
 import { START_CASH, apply, replay, type Action, type Refusal } from "@/lib/sim";
 import { GAME_PARAM, decodeGame } from "@/lib/simShare";
 import ChartFrame from "../charts/ChartFrame";
 import { useMode } from "../ModeToggle";
-import Holdings, { AccountValue, TimeControls } from "./AccountPanel";
+import SiteLinks from "../SiteLinks";
+import Holdings, { AccountValue, SalePanel, TimeControls } from "./AccountPanel";
 import Guide from "./Guide";
 import PriceChart from "./PriceChart";
 import Reveal from "./Reveal";
-import { markGuideSeen, setActions, startNewGame, useGame, useGuideSeen, type Game as SavedGame } from "./store";
+import RolePicker from "./RolePicker";
+import { markGuideSeen, setActions, setRole, startNewGame, useGame, useGuideSeen, type Game as SavedGame } from "./store";
 import TradeTicket, { BUTTON_SOLID } from "./TradeTicket";
 
 const LINK =
@@ -45,6 +47,7 @@ function Shell({ children, intro, compact }: { children?: React.ReactNode; intro
           )}
         </header>
         <div className={compact ? "" : "mt-10"}>{children}</div>
+        {!compact && <SiteLinks className="mt-16 border-t border-rule pt-6" />}
       </div>
     </main>
   );
@@ -59,14 +62,14 @@ function Playing({ game, onGuide }: { game: SavedGame; onGuide: () => void }) {
   if (refused) {
     // Cannot happen through the page's own buttons; recover rather than show a broken game.
     return (
-      <button type="button" className={BUTTON_SOLID} onClick={() => startNewGame(game.id)}>
+      <button type="button" className={BUTTON_SOLID} onClick={() => startNewGame(game)}>
         {copy.trade.reveal.startNew}
       </button>
     );
   }
 
   if (state.status !== "playing") {
-    return <Reveal episode={episode} state={state} shared={false} onPlayAgain={() => startNewGame(game.id)} />;
+    return <Reveal episode={episode} state={state} role={game.role} shared={false} onPlayAgain={() => startNewGame(game)} />;
   }
 
   function act(action: Action): Refusal | undefined {
@@ -77,7 +80,8 @@ function Playing({ game, onGuide }: { game: SavedGame; onGuide: () => void }) {
 
   const day = state.day - CONTEXT_DAYS + 1;
   const days = episode.days.length - CONTEXT_DAYS;
-  const letter = "ABCD"[EPISODE_IDS.indexOf(game.id)];
+  const letter = episodeLetter(game.id);
+  const fresh = state.actions.length === 0;
   const title =
     state.actions.length === 0
       ? text.chartTitleStart
@@ -108,12 +112,15 @@ function Playing({ game, onGuide }: { game: SavedGame; onGuide: () => void }) {
       </div>
       <div className="mt-8 space-y-6 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0">
         <AccountValue episode={episode} state={state} />
+        {/* The goal can be changed until the first move; after that only the producer's sale shows. */}
+        {fresh && <RolePicker compact role={game.role} onChange={(role) => setRole(game, role)} />}
+        {game.role === "producer" && <SalePanel episode={episode} state={state} />}
         {/* key: a new game starts with a clean ticket */}
         <TradeTicket key={game.id} episode={episode} state={state} onAction={act} />
         <TimeControls onAction={act} />
       </div>
       <div className="mt-10 lg:col-start-1 lg:row-start-2">
-        <Holdings episode={episode} state={state} onAction={act} onStartOver={() => startNewGame(game.id)} />
+        <Holdings episode={episode} state={state} onAction={act} onStartOver={() => startNewGame(game)} />
       </div>
     </div>
   );
@@ -134,7 +141,7 @@ function Shared({ text }: { text: string }) {
       </div>
     );
   }
-  return <Reveal episode={episode} state={result.state} shared onPlayAgain={() => {}} />;
+  return <Reveal episode={episode} state={result.state} role={game!.role} shared onPlayAgain={() => {}} />;
 }
 
 function Game() {
@@ -159,6 +166,9 @@ function Game() {
       <Shell intro={false}>
         <Guide
           episode={getEpisode(game.id)}
+          role={game.role}
+          // Reopened mid-game, the goal can no longer change.
+          onRole={fresh ? (role) => setRole(game, role) : undefined}
           onDone={() => {
             markGuideSeen();
             setReading(false);

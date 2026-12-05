@@ -154,6 +154,106 @@ export const copy = {
     home: "Hedge Lab home",
     lesson: "Lesson",
     simulator: "Simulator",
+    glossary: "Glossary",
+    about: "About",
+    more: "More",
+  },
+
+  /** The glossary page (/glossary). */
+  glossaryPage: {
+    title: "Glossary",
+    metaTitle: "Glossary · Hedge Lab",
+    intro: "Every term the lesson uses, in plain English and in the words a trading desk uses, with a one-line definition.",
+    plain: "Plain English",
+    desk: "Desk Speak",
+    meaning: "What it means",
+  },
+
+  /**
+   * The About page (/about): what the site is, what is invented, how real
+   * producers differ, how every number is worked out, and what is left out.
+   */
+  about: {
+    title: "About Hedge Lab, and how the numbers work",
+    metaTitle: "About and methods · Hedge Lab",
+    metaDescription:
+      "What Hedge Lab is, what is invented, how real producers hedge, and how every number on the site is calculated.",
+    reviewed: "Written by Jiho Moon. Last reviewed December 2026.",
+    whatTitle: "What this is",
+    what: [
+      "Hedge Lab is an educational project. It teaches how commodity producers protect themselves from price swings, using real market data that refreshes once each weekday evening.",
+      "It is not investment advice, and nothing here is a recommendation to buy or sell anything.",
+    ],
+    danaTitle: "Dana is made up",
+    dana: [
+      "Dana is not a real person or company. Her 10,000 barrels a month and her $55 cost per barrel are round numbers chosen to keep the arithmetic easy to follow. The prices she faces are real.",
+    ],
+    realTitle: "How real producers differ from Dana",
+    realIntro: "The lesson keeps one producer and one decision at a time. Real hedging is messier:",
+    /** Each point can name sources by their key in lib/sources.ts. */
+    real: [
+      {
+        text: "**They rarely hedge everything.** U.S. bank regulators expect lenders to set a limit on how much of a borrower's expected production may be hedged, and for how long.",
+        sources: ["occ"],
+      },
+      {
+        text: "**Their lenders may require some hedging.** After the 2014 price crash, many lenders began to require that part of production be hedged.",
+        sources: ["columbia"],
+      },
+      {
+        text: "**A hedge can need cash before the oil is sold.** Losses on futures are collected every day as margin. A producer who sold futures and then saw prices rise has to find that cash, even though the oil in the ground is now worth more. The simulator's producer goal lets you feel this.",
+        sources: ["cftc", "occ"],
+      },
+      {
+        text: "**Their oil does not sell at exactly the benchmark price.** Location and quality mean a local price that can move differently from WTI, so a WTI hedge is never a perfect fit. (No source is linked for this point yet.)",
+        sources: [],
+      },
+      {
+        text: "**They tell investors what they have hedged.** Most U.S. public companies must describe their exposure to price changes in the annual report (Form 10-K, Item 7A). Accounting rules (ASC 815) also require a table of their derivatives and what those are worth, in the notes to the financial statements.",
+        sources: ["form10k", "item305", "asc815"],
+      },
+    ] as { text: string; sources: string[] }[],
+    realLook:
+      "To see a real one, open any listed oil producer's latest Form 10-K on the SEC's EDGAR search and look for the word \"derivative\".",
+    edgar: "SEC EDGAR full-text search",
+    edgarUrl: "https://www.sec.gov/edgar/search/",
+    mathTitle: "How the numbers are calculated",
+    mathIntro:
+      "All of the math is in one file, lib/pricing.ts, which runs in your browser and is checked by automatic tests against known values.",
+    optionTitle: "Option prices: the Black-76 model",
+    optionBody:
+      "Options on futures are priced with Black-76, the standard model for them. It needs five inputs:",
+    inputs: [
+      "**F**, the futures price for the option's month (Yahoo Finance)",
+      "**K**, the strike: the floor or ceiling price you choose",
+      "**σ**, how jumpy the market expects oil to be, as a yearly rate: the OVX index ÷ 100 (FRED)",
+      "**T**, the time until the option ends, in years",
+      "**r**, the interest rate: the 3-month Treasury bill rate (FRED)",
+    ],
+    formulaLabel: "The formula for a put (price insurance)",
+    exampleTitle: "A worked example",
+    exampleIntro:
+      "These inputs are made up for the example; they are not today's market. A floor at {K} when futures are at {F}, lasting {months} months, with expected swings of {sigma} a year and interest at {r}:",
+    exampleResult: "So this insurance costs about {put} a barrel. For Dana's 10,000 barrels a month over {months} months, that is {put} × 10,000 × {months} = {total}.",
+    otherTitle: "The other numbers",
+    other: [
+      "**The locked-in swap price** is the plain average of the next 12 monthly futures prices (the 12-month strip).",
+      "**Realized volatility** (how jumpy oil has actually been) is √252 × the standard deviation of daily log returns over the last 21 trading days. Days when the data switches from one futures contract to the next are skipped, and any stretch that includes a price at or below zero (April 2020) is left blank.",
+      "**Roll yield** is (first month's price ÷ twelfth month's price − 1) × 12 ÷ 11.",
+      "**The costless collar** is found by trying ceiling prices between F and 3F, halving the range each time, until the ceiling's fee matches the floor's to within a tenth of a cent.",
+      "**The simulator** prices its options with the same model, using the past 30 days' realized volatility of the hidden price in place of OVX.",
+    ],
+    limitsTitle: "What the lesson leaves out",
+    limits: [
+      "**Flat vol.** One implied vol is used for every strike. Real crude options price put skew, so out-of-the-money puts cost more than shown.",
+      "**OVX is a proxy.** It is built from options on the USO oil ETF, not CME options on crude futures. It is a good public number, not the vol a desk would quote.",
+      "**End-of-day data.** Prices update once a day, not tick by tick, and the FRED spot series can lag by about a week. Every chart shows its as-of date.",
+      "**Monthly-average settlement.** The stress test settles each month at its average price, as real crude swaps do. That makes the options closer to Asian options; pricing them with Black-76 is an approximation.",
+    ],
+    simLimitsTitle: "What the simulator leaves out",
+    sourcesTitle: "Where the data comes from",
+    historySourcesTitle: "Sources for the events in the lesson's price history",
+    sourcesFor: "Sources:",
   },
 
   /** Moving through the lesson one chapter at a time. */
@@ -165,6 +265,127 @@ export const copy = {
     chapter: "Chapter {n}: {name}",
     locked: "Chapter {n}, not reached yet",
     position: "Chapter {n} of {total}",
+    goal: "In this chapter:",
+    contents: "All chapters",
+    contentsClose: "Close",
+    lockedShort: "Locked",
+  },
+
+  /** One line per chapter on what it teaches. Keys are the chapter ids in app/lesson/page.tsx. */
+  learn: {
+    dana: "How a move in the oil price turns into dollars of profit or loss for a producer.",
+    history: "How far and how fast oil has really moved since 2007.",
+    curve: "Why oil has a different price for each delivery month, and what that lets a producer do.",
+    swap: "How locking in a price works, and what it costs in missed upside.",
+    put: "How price insurance sets a floor while keeping the upside, and what drives its fee.",
+    collar: "How giving up some upside can pay for the floor.",
+    "three-way": "How a cheaper hedge leaves a gap in a crash.",
+    "vol-gauge": "How to tell whether insurance is cheap or expensive today.",
+    sandbox: "How to combine the pieces into one hedge and test it on real oil years.",
+  } as Record<string, string>,
+
+  /**
+   * One check question at the end of each chapter. The numbers are made up
+   * for the question and do not depend on today's market, so the answer is
+   * always the same. `answer` is the position of the right option, from 0.
+   */
+  quiz: {
+    kicker: "Check yourself",
+    unlocks: "Answer this to unlock the next chapter.",
+    right: "Correct.",
+    wrong: "Not quite. Try another answer.",
+    items: {
+      dana: {
+        q: "Dana sells 10,000 barrels a month, and each one costs her $55 to produce. Oil falls from $75 to $65. What happens to her monthly profit?",
+        options: ["It falls by $10,000", "It falls by $100,000", "It falls by $550,000", "Nothing: her costs have not changed"],
+        answer: 1,
+        why: "Profit is (price − cost) × barrels. At $75: ($75 − $55) × 10,000 = $200,000. At $65: ($65 − $55) × 10,000 = $100,000. A $10 fall takes $10 × 10,000 = $100,000 off her month.",
+      },
+      history: {
+        q: "What does oil's price history say about the risk Dana faces?",
+        options: [
+          "Crashes are freak events that happen about once a century",
+          "Only the moves up are large",
+          "Large, fast moves have happened several times, so she should plan for them",
+          "Prices always recover within a few months, so she can wait",
+        ],
+        answer: 2,
+        why: "Since 2007 oil has lost half its value within a year more than once: in 2008, in 2014–15 and in 2020. A producer cannot treat that as a one-off.",
+      },
+      curve: {
+        q: "Oil for delivery next month costs $70. Oil for delivery a year from now costs $66. What does that tell Dana?",
+        options: [
+          "She can agree today to sell next year's barrels for about $66",
+          "The market is sure oil will be $66 in a year",
+          "Oil will fall by $4 next month",
+          "She has to store her oil for a year",
+        ],
+        answer: 0,
+        why: "A futures price is a price you can lock in today, not a forecast. Here later barrels are cheaper than today's, which is called backwardation.",
+      },
+      swap: {
+        q: "Dana locks in half of her oil at $70 a barrel. Oil then falls to $50. What does she receive per barrel, on average?",
+        options: ["$70", "$65", "$50", "$60"],
+        answer: 3,
+        why: "Half her barrels get the locked-in $70 and half get the market's $50: 0.5 × $70 + 0.5 × $50 = $60.",
+      },
+      put: {
+        q: "Dana buys a floor at $65 and pays a fee of $3 a barrel for it. Oil ends up at $90. What does she receive per barrel, after the fee?",
+        options: ["$65", "$87", "$62", "$90"],
+        answer: 1,
+        why: "Oil is above the floor, so the insurance pays nothing and she sells at the market's $90. She already paid the fee: $90 − $3 = $87. Had oil fallen to $40, she would get $65 − $3 = $62.",
+      },
+      collar: {
+        q: "Dana has a floor at $60 and a ceiling at $85, and the two fees cancel out. Oil ends up at $100. What does she receive per barrel?",
+        options: ["$100", "$72.50", "$85", "$60"],
+        answer: 2,
+        why: "Above the ceiling she has sold the upside to someone else, so her price stops at $85. The $15 above it is what the free floor cost her.",
+      },
+      "three-way": {
+        q: "Dana's floor is $60, her ceiling is $85 and her trapdoor is $45, at no net cost. Oil crashes to $30. What does she receive per barrel?",
+        options: ["$60", "$30", "$15", "$45"],
+        answer: 3,
+        why: "Below the trapdoor the floor stops holding. She gets the market price plus the fixed gap between floor and trapdoor: $30 + ($60 − $45) = $45.",
+      },
+      "vol-gauge": {
+        q: "On Monday the market expects oil to swing 25% a year. On Friday, after a scare, it expects 45% a year. Oil's price is the same on both days. Insurance bought on Friday is:",
+        options: [
+          "Cheaper, because the scare is already over",
+          "The same price, because oil's price has not moved",
+          "More expensive, because the fee is built on the swings the market expects",
+          "Free",
+        ],
+        answer: 2,
+        why: "An option's fee depends on how far the market thinks the price could travel. Bigger expected swings mean a bigger fee, even at the same oil price.",
+      },
+      sandbox: {
+        q: "A producer locks in a price with a swap, and then oil doubles. What has happened?",
+        options: [
+          "Her revenue doubled anyway",
+          "She gave up the gain on the barrels she hedged; that was the price of certainty",
+          "The swap is cancelled automatically",
+          "She broke a rule of hedging",
+        ],
+        answer: 1,
+        why: "A hedge is judged by whether it removed the risk she could not afford, not by whether it made money. Missing a rally on hedged barrels is the known cost of a swap.",
+      },
+    } as Record<string, { q: string; options: readonly string[]; answer: number; why: string }>,
+  },
+
+  /** "Guess first" prompts shown before a chapter's chart. */
+  predict: {
+    kicker: "Guess first",
+    intro: "Make a guess before you see the answer. It does not need to be right.",
+    yourGuess: "Your guess",
+    lock: "Lock in my guess",
+    skip: "Skip and show me",
+    result: "You guessed {guess}. The answer is {answer}.",
+    high: "You were {diff} too high.",
+    low: "You were {diff} too low.",
+    exact: "Spot on.",
+    history: "Since 2007, what is the lowest price a barrel of U.S. crude oil has closed at?",
+    swap: "Oil for delivery next month costs {today} a barrel. What fixed price would a bank offer Dana for every barrel she sells over the next 12 months?",
+    put: "Oil futures are at {F}. Dana wants a guarantee that she never gets less than {strike} a barrel over the next {monthsText}. What does that insurance cost per barrel?",
   },
 
   /** The home page: what the site is and its two parts. */
@@ -205,7 +426,7 @@ export const copy = {
     plain: {
       eyebrow: "A barrel of U.S. crude oil",
       unit: "per barrel",
-      asOf: "Closing price on {date}. Updated once a day, not live.",
+      asOf: "Closing price on {date}. Updated once a day, not live. Source: Yahoo Finance.",
       chartTitle:
         "Over the past year, a barrel has sold for as little as {low} and as much as {high}.",
       question: "If you had to sell your oil at this price, could you sleep tonight?",
@@ -213,7 +434,7 @@ export const copy = {
     desk: {
       eyebrow: "WTI [[frontMonth|front month]] · CL=F",
       unit: "$/bbl",
-      asOf: "Settle {date} · end-of-day, not tick data",
+      asOf: "Settle {date} · end-of-day, not tick data · Yahoo Finance",
       chartTitle: "1Y range {low} – {high}",
       question: "If you had to sell your oil at this price, could you sleep tonight?",
       dayChange: "Day chg",
@@ -247,7 +468,7 @@ export const copy = {
       loss: "Loss",
       breakevenMark: "Breakeven {cost}",
       footnote:
-        "Slider starts at the WTI close on {date} ({today}), rounded to the dollar. Dana and her {cost} cost are illustrative.",
+        "Slider starts at the WTI close on {date} ({today}, Yahoo Finance), rounded to the dollar. Dana and her {cost} cost are made up for the lesson.",
       aha: "Dana is not in the oil business; she is in the oil price business.",
     },
     desk: {
@@ -345,11 +566,11 @@ export const copy = {
       belowZero: {
         plain: {
           title: "April 2020: below zero",
-          text: "On {lowDate}, with pandemic demand gone and storage nearly full, the price went to {low}. Sellers paid buyers to take oil away.",
+          text: "On {lowDate}, with pandemic demand gone and spare storage running out, the price went to {low}. Sellers paid buyers to take oil away.",
         },
         desk: {
           title: "April 2020: front-month WTI below zero",
-          text: "Spot printed {low} on {lowDate} as the expiring front month went negative into full storage at Cushing.",
+          text: "Spot printed {low} on {lowDate} as the expiring front month went negative with little uncommitted storage left at Cushing.",
         },
       },
       ukraine: {
@@ -507,7 +728,7 @@ export const copy = {
       yLabel: "What Dana receives ($ per barrel)",
       futuresMark: "Futures {F}",
       footnote:
-        "Futures prices as of {date}. Priced with the Black-76 model: {contract} futures at {F}; expected jumpiness (OVX) {ovx} as of {ovxDate}; interest rate {rate} as of {rateDate}. End-of-day data, not live.",
+        "Futures prices as of {date}. Priced with the Black-76 model: {contract} futures at {F}; expected jumpiness (OVX) {ovx} as of {ovxDate}; interest rate {rate} as of {rateDate}. End-of-day data, not live. Sources: Yahoo Finance (futures), FRED (OVX and the interest rate).",
       monthsOne: "1 month",
       monthsMany: "{months} months",
     },
@@ -517,7 +738,7 @@ export const copy = {
       yLabel: "Revenue, $/bbl",
       futuresMark: "F {F}",
       footnote:
-        "Futures as of {date}. Black-76: F = {contract} settle {F}; σ = OVX {ovx} (as of {ovxDate}) ÷ 100; r = DTB3 {rate} (as of {rateDate}); T = {T}y. End-of-day.",
+        "Futures as of {date}. Black-76: F = {contract} settle {F}; σ = OVX {ovx} (as of {ovxDate}) ÷ 100; r = DTB3 {rate} (as of {rateDate}); T = {T}y. End-of-day. Yahoo Finance; FRED OVXCLS, DTB3.",
       monthsOne: "1M",
       monthsMany: "{months}M",
     },
@@ -728,7 +949,7 @@ export const copy = {
       gapValue: "{spread} points",
       rank: "Days in the last 3 years with a gap this small or smaller",
       footnote:
-        "As of {date}, the latest close of the Cboe OVX index (expected swings). Actual swings: 30-day moves of the nearest oil futures contract, through the same day. Ranked against {days} trading days since {from}. End-of-day data, not live.",
+        "As of {date}, the latest close of the Cboe OVX index (expected swings). Actual swings: 30-day moves of the nearest oil futures contract, through the same day. Ranked against {days} trading days since {from}. End-of-day data, not live. Sources: FRED (OVX), Yahoo Finance (futures).",
       aha: "Traders don't just ask \"what will oil do?\" They ask \"is the market charging too much to insure against it?\"",
     },
     desk: {
@@ -806,7 +1027,7 @@ export const copy = {
       yLabel: "Dana's revenue for the month, after a twelfth of the up-front cost",
       todayMark: "Today {today}",
       footnote:
-        "Futures prices as of {date}. Dana sells {volume} barrels a month. Options priced with the Black-76 model, one for each of the next 12 months, from that month's futures price; expected jumpiness (OVX) {ovx} as of {ovxDate}; interest rate {rate} as of {rateDate}. End-of-day data, not live.",
+        "Futures prices as of {date}. Dana sells {volume} barrels a month. Options priced with the Black-76 model, one for each of the next 12 months, from that month's futures price; expected jumpiness (OVX) {ovx} as of {ovxDate}; interest rate {rate} as of {rateDate}. End-of-day data, not live. Sources: Yahoo Finance, FRED.",
 
       stressKicker: "The hedge desk · Stress test",
       stressTitle: "Then run it through four real oil years.",
@@ -937,7 +1158,7 @@ export const copy = {
       kicker: "Trading simulator",
       title: "Trade a real market without knowing which one it is.",
       intro:
-        "You have {cash} of pretend money and about a year of real prices from oil or corn. The dates are hidden and the prices are rescaled to start at 100, so you can't look up what happens next. Trade, move time forward, and find out at the end what you were in.",
+        "You have {cash} of pretend money and about a year of real prices from one commodity: oil, natural gas, corn or wheat. The dates are hidden and the prices are rescaled to start at 100, so you can't look up what happens next. Trade, move time forward, and find out at the end what you were in.",
       chartTitle: "Day {day} of {days}. The price is {index}.",
       chartTitleStart: "The price starts at 100. The shaded stretch is what happened before you arrived.",
       chartFootnote:
@@ -985,6 +1206,20 @@ export const copy = {
           "Nothing happens until you move time forward. Press Next day or Next week to see what the price does next. The game ends after about a year of prices, or sooner if your account runs out of money.",
         reopen: "How it works",
         preview: "What you'll see on the trading screen:",
+      },
+      goal: {
+        title: "Choose your goal",
+        body: "There are two ways to play. You can change your mind until you make your first move.",
+        label: "Goal",
+        trader: "Trader",
+        traderBody: "Start with {cash} and try to end with more.",
+        producer: "Producer",
+        producerBody:
+          "You produce what this market trades. On the last day you will sell {units} units of it at whatever the price is then. Use trades to protect that sale. You are scored on how much risk you removed, not on profit.",
+        saleLabel: "Your sale on the last day",
+        saleValue: "{units} units, worth {value} at today's price",
+        totalLabel: "Sale plus trading gains so far",
+        hint: "Selling {contracts} of futures covers the whole sale. A hedge that is losing money still needs cash along the way, so keep an eye on what is free to use.",
       },
       tradeStep: "1. Place a trade (optional)",
       timeStep: "2. Move time forward",
@@ -1047,6 +1282,20 @@ export const copy = {
         reopen: "Rules",
         preview: "On the trading screen:",
       },
+      goal: {
+        title: "Objective",
+        body: "Two objectives. Switchable until the first action.",
+        label: "Objective",
+        trader: "Trader",
+        traderBody: "Maximize ending equity from {cash}.",
+        producer: "Producer",
+        producerBody:
+          "You are naturally long {units} units, sold at the final close. Hedge it. Scored on reduction in the daily volatility of (physical + hedge P&L), not on P&L.",
+        saleLabel: "Physical, sold at the final close",
+        saleValue: "Long {units} units · {value} at spot",
+        totalLabel: "Physical + hedge P&L",
+        hint: "Short {contracts} is a 100% hedge. Variation margin is paid in cash daily; watch free cash.",
+      },
       tradeStep: "1. Trade (optional)",
       timeStep: "2. Advance the tape",
       timeHint: "Prices update on advance.",
@@ -1082,8 +1331,8 @@ export const copy = {
         "Your losses reached everything in the account on day {day}, so the game stopped there. In a real futures account this is where the broker closes your positions.",
       finished: "That's the end of the episode.",
       itWas: "You were trading {commodity} in {year}.",
-      commodity: { oil: "U.S. crude oil (WTI)", corn: "corn" },
-      unit: { oil: "a barrel", corn: "a bushel" },
+      commodity: { oil: "U.S. crude oil (WTI)", corn: "corn", wheat: "wheat", gas: "U.S. natural gas" },
+      unit: { oil: "a barrel", corn: "a bushel", wheat: "a bushel", gas: "per million Btu" },
       chartTitle: "{commodity}, {year}: from {start} to {end}, by way of {high} and {low}.",
       chartFootnote:
         "Front-month futures closing prices from Yahoo Finance ({symbol}). Triangles mark your trades. Dotted lines mark the days the data switches to the next contract, which the simulator counts as no move.",
@@ -1098,6 +1347,53 @@ export const copy = {
       beat: "You finished {amount} ahead of buying and holding.",
       behind: "You finished {amount} behind buying and holding.",
       level: "You finished level with buying and holding.",
+      // The producer's result ------------------------------------------------
+      hedgeTitle: "How well you protected the sale",
+      hedgeYou: "You: sale plus trades",
+      hedgeNone: "No hedge: the sale alone",
+      hedgeLocked: "Locked in on day 1 at 100",
+      hedgeFinal: "Ended with",
+      hedgeVsStart: "Against the day-1 value",
+      swingSmaller:
+        "From one day to the next, what you were worth moved by a typical {hedged}. With no hedge it would have moved by {unhedged}. Your trades made the swings {cut} smaller.",
+      swingLarger:
+        "From one day to the next, what you were worth moved by a typical {hedged}. With no hedge it would have moved by {unhedged}. Your trades made the swings {cut} larger.",
+      swingSame:
+        "From one day to the next, what you were worth moved by a typical {unhedged}, the same as with no hedge.",
+      swingMath:
+        "Typical move = the standard deviation of the daily change in (sale value + trading gains) over the {days} days. Smaller swings = 1 − {hedged} ÷ {unhedged}.",
+      verdictStrong: "That is a strong hedge.",
+      verdictPartial: "That is a partial hedge.",
+      verdictWeak: "The sale was left mostly unprotected.",
+      verdictWorse: "Your trades added risk instead of removing it.",
+      lowPoint: "At its lowest you were worth {hedged}. With no hedge the lowest point would have been {unhedged}.",
+      hedgeNote:
+        "A hedge is judged by the risk it removed, not by whether the trades made money. When the price rises, a good hedge shows a trading loss, and the sale makes up for it.",
+      blownProducer:
+        "Your trading account ran out of cash on day {day}, so your positions were closed. You still sell your {units} units at the final price. Real producers can face the same squeeze: the hedge needs cash before the sale brings any in.",
+      // Where the result came from --------------------------------------------
+      reviewTitle: "Where your result came from",
+      reviewNone: "You made no trades, so there is nothing to break down.",
+      reviewLong: "Held {count} bought, day {from} to day {to}, as the price went from {a} to {b}",
+      reviewShort: "Held {count} sold, day {from} to day {to}, as the price went from {a} to {b}",
+      reviewOption: "{n} {type} at {strike}, day {from} to day {to}: paid {paid}, got back {returned}",
+      reviewHow: { sold: "sold back", expired: "held to the end of its life", lost: "lost when the account ran out" },
+      reviewBest: "What helped most",
+      reviewWorst: "What hurt most",
+      reviewWhat: "Position",
+      reviewAmount: "Made or lost",
+      reviewTotal: "Total",
+      reviewBought: "bought",
+      reviewSold: "sold",
+      reviewWhyFutures:
+        "{contracts} × {perPoint} a point × a move of {move} points is about {amount}. You had {side}, so a {direction} price {effect}.",
+      reviewRising: "rising",
+      reviewFalling: "falling",
+      reviewHelped: "helped",
+      reviewHurt: "hurt",
+      reviewWhyOption: "It cost {paid} and returned {returned} ({how}).",
+      reviewBlownNote: "The account was closed when it ran out of money, so these lines do not add up to the full loss.",
+      sourcesTitle: "Sources for this write-up",
       tradesTitle: "Your trades",
       noTrades: "You made no trades.",
       tradeFutures: "{side} {count} of futures at {index}",
@@ -1120,16 +1416,24 @@ export const copy = {
       playOwn: "Play your own",
       badLink: "This link doesn't work. It may have been cut off when it was copied.",
       startNew: "Start a new game",
-      /** What drove each market. Checked against the price data; wording approved by Jiho before publishing. */
+      /**
+       * What drove each market. Prices and dates are filled in from the price
+       * data; every cause named here is backed by a source in lib/sources.ts.
+       * Rewritten on December 5, 2026 after a source check: wording still to be approved by Jiho.
+       */
       story: {
         "oil-2008":
-          "Oil climbed to {high} on {highDate} on tight supply, fast-growing demand and a weak dollar. Then the financial crisis froze the world economy. After Lehman Brothers failed in September, demand collapsed, and oil closed at {low} on {lowDate}.",
+          "Oil climbed to {high} on {highDate}. The rise is commonly put down to supply that could not keep up, fast-growing demand led by China and India, and a weak dollar; some studies add speculation. Oil was already falling when Lehman Brothers failed in September. As the financial crisis cut demand around the world, it closed at {low} on {lowDate}.",
         "oil-2020":
-          "The pandemic shut down travel in early 2020 and demand for oil collapsed. In March, Saudi Arabia and Russia started a price war, and storage tanks filled. Record production cuts and reopening economies then brought the price back to {end} by the end of the year.",
+          "The pandemic shut down travel in early 2020 and demand for oil collapsed. In March, talks between OPEC and Russia on cutting output failed and a price war between Saudi Arabia and Russia followed. By April, spare storage was running short. That month OPEC and its allies agreed to cut output by 9.7 million barrels a day from May 1. Oil ended the year at {end}.",
         "corn-2008":
-          "Corn rose through the first half of 2008 alongside oil, on strong demand for animal feed and ethanol and on June floods across the Midwest. It closed at {high} on {highDate}. Then the harvest came in better than feared and the financial crisis hit, and corn closed at {low} on {lowDate}.",
+          "Corn started 2008 near record prices, with grain supplies tight and ethanol plants buying more of the crop. In June, floods spread across the Corn Belt, and corn closed at {high} on {highDate}. The rest of the summer brought nearly ideal growing weather and a forecast of the second-largest harvest on record, and prices fell back. Corn closed at {low} on {lowDate}.",
         "corn-2012":
-          "A severe drought hit the U.S. Corn Belt in June and July 2012, the weeks when the crop is most easily damaged. Harvest forecasts were cut again and again, and corn went from {low} on {lowDate} to {high} on {highDate}.",
+          "Drought and heat hit the U.S. Corn Belt in June and July 2012. The government cut its forecast of the harvest from 14.8 billion bushels in June to 13.0 billion in July and 10.8 billion in August, and corn went from {low} on {lowDate} to {high} on {highDate}.",
+        "wheat-2022":
+          "Russia invaded Ukraine on February 24, 2022. The two countries had supplied 28% of the world's wheat exports in the 2020/21 season, and a Russian blockade shut Ukraine's Black Sea ports. Wheat closed at {high} on {highDate}. In July, a deal brokered by the United Nations and Türkiye let grain ships leave Ukraine again, and wheat ended the year at {end}.",
+        "gas-2005":
+          "Hurricanes Katrina, in late August, and Rita, in late September, shut down most natural gas production in the Gulf of Mexico: 88% of it at one point. The Gulf had supplied about a fifth of U.S. gas the year before. A very cold start to December then pushed gas to {high} on {highDate}, up from {start} at the start of the year. Milder weather followed, and it ended the year at {end}.",
       },
     },
     lessonLink: {
@@ -1140,7 +1444,7 @@ export const copy = {
     meta: {
       title: "Trading simulator · Hedge Lab",
       description:
-        "Trade futures and options through a real year of oil or corn prices without knowing which one it is, then see what you were in.",
+        "Trade futures and options through a real year of a commodity's prices without knowing which one it is, as a trader or as a producer protecting a sale, then see what you were in.",
     },
   },
 
